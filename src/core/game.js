@@ -260,3 +260,28 @@ export function dailyGoalProgress(state, goalXp) {
   if (state.dailyXpDay !== todayStr()) return 0;
   return Math.min(100, Math.round((state.dailyXp || 0) / goalXp * 100));
 }
+
+/* ============ PILOT: счётчик уникальных встреченных security-сценариев («Сценарии: X из 15») ============ */
+
+export function isSecurityEvent(ev) {
+  return /SECURITY/i.test((ev && ev.cat) || '');
+}
+
+export function securityEvents(events) {
+  return (events || []).filter(isSecurityEvent);
+}
+
+/* Запоминает id события, если оно security и ещё не встречалось. Возвращает true, если добавлено новое. */
+export function recordSeenEvent(state, ev) {
+  if (!ev || !isSecurityEvent(ev)) return false;
+  if (!Array.isArray(state.seenEvents)) state.seenEvents = [];
+  if (state.seenEvents.indexOf(ev.id) !== -1) return false;
+  state.seenEvents.push(ev.id);
+  return true;
+}
+
+/* Число уникальных security-событий из контента, которые игрок уже встречал. */
+export function seenSecurityCount(state, events) {
+  const secIds = new Set(securityEvents(events).map((e) => e.id));
+  return (state.seenEvents || []).filter((id) => secIds.has(id)).length;
+}

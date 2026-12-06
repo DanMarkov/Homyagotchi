@@ -1,7 +1,7 @@
 import { initI18n, t, tr, getLang, setLang, onLangChange, applyStatic, LANG_NAMES } from '../i18n.js?v=43';
 import { load, save, wipe } from '../core/store.js?v=43';
 import { tick, petState } from '../core/pet.js?v=43';
-import { gainXP, dayCheck, owns, buy, habitDone, toggleHabit, logMood, answerEvent, moodAvg, eventsForAudience, securityRank, petAlert, useItem, isWifiEvent, itemCount, wifiBuffActive, coldBuffLeft, activeBuffs, satietyTick, applyFood } from '../core/game.js?v=43';
+import { gainXP, dayCheck, owns, buy, habitDone, toggleHabit, logMood, answerEvent, moodAvg, eventsForAudience, securityRank, petAlert, useItem, isWifiEvent, itemCount, wifiBuffActive, coldBuffLeft, activeBuffs, satietyTick, applyFood, isSecurityEvent, securityEvents, recordSeenEvent, seenSecurityCount } from '../core/game.js?v=43';
 import { sfx } from './audio.js?v=43';
 import { renderMoodChart, ChatUI, setLastMoodEmoji } from './support.js?v=43';
 import { createSprite } from '../render/pixel-sprites.js?v=43';
@@ -326,7 +326,7 @@ function gotoScreen(name) {
     renderMoodChart(S, els('moodChart'));
     if (!chatUI) initChat();
   }
-  if (name === 'home') { renderPetBubble(); renderPetSprite(); mountDecorSprites(); updateFrBadge(); }
+  if (name === 'home') { renderPetBubble(); renderPetSprite(); mountDecorSprites(); updateFrBadge(); updateScenarioCounter(); }
 }
 
 $$('[data-goto]').forEach((btn) => {
@@ -359,8 +359,17 @@ function renderBuffs() {
   });
 }
 
+function updateScenarioCounter() {
+  const el = els('roomScenarios');
+  if (!el) return;
+  const n = securityEvents(CONTENT.events).length;
+  const x = seenSecurityCount(S, CONTENT.events);
+  el.textContent = t('h.scenarii-iz', { x, n });
+}
+
 function renderTopbar() {
   satietyTick(S);
+  updateScenarioCounter();
   els('topSatiety').textContent = Math.round(S.satiety);
   els('topCoins').textContent = S.coins;
   els('topKp').textContent = S.lvl * 10 + S.xp;
@@ -699,6 +708,7 @@ function startGame() {
   if (currentEvent) return;
   const pool = eventsForAudience(CONTENT.events, S.audience);
   currentEvent = pool[Math.floor(Math.random() * pool.length)];
+  if (recordSeenEvent(S, currentEvent)) { updateScenarioCounter(); persist(); } // пилот: счётчик «Сценарии: X из 15»
   gameTimeLeft = 25;
   gameLives = 3;
   hintUsed = false;
@@ -1156,6 +1166,7 @@ onLangChange(() => {
   else if (currentScreen === 'support') renderMoodChart(S, els('moodChart'));
   updateFrBadge();
   updateFrCard();
+  updateScenarioCounter();
   persist();
 });
 

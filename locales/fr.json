@@ -626,5 +626,7 @@
   "c.content.events.ev_class_link.tip": "Urgence + « gratuit » + lien = virus ou phishing. N'ouvre pas ces liens et préviens la classe.",
   "c.content.events.ev_class_link.a.0": "Ouvrir et s'inscrire",
   "c.content.events.ev_class_link.a.1": "Envoyer le lien aux amis pour qu'ils en profitent",
-  "c.content.events.ev_class_link.a.2": "Ne pas ouvrir et prévenir les camarades"
+  "c.content.events.ev_class_link.a.2": "Ne pas ouvrir et prévenir les camarades",
+  "h.scenarii-iz": "Scénarios : {x}/{n}",
+  "h.scenarii-2": "Scénarios de sécurité uniques déjà vus"
 }

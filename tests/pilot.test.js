@@ -38,3 +38,38 @@ test('МОДУЛЬ 1: собранный content/content.js синхронен �
   new Function('window', readFileSync(path.join(ROOT, 'content/content.js'), 'utf8'))(w);
   assert.deepEqual(w.__CONTENT__, CONTENT);
 });
+
+/* ===== МОДУЛЬ 2: счётчик «Сценарии: X из 15» ===== */
+import { isSecurityEvent, securityEvents, recordSeenEvent, seenSecurityCount } from '../src/core/game.js';
+import { migrate, freshState, SAVE_VERSION } from '../src/core/store.js';
+
+test('МОДУЛЬ 2: securityEvents считает 15, isSecurityEvent по cat', () => {
+  assert.equal(securityEvents(CONTENT.events).length, 15);
+  assert.equal(isSecurityEvent({ cat: 'shield SECURITY' }), true);
+  assert.equal(isSecurityEvent({ cat: 'heart PSYCHOLOGY' }), false);
+  assert.equal(isSecurityEvent(null), false);
+});
+
+test('МОДУЛЬ 2: recordSeenEvent пишет только security, без дублей; seenSecurityCount считает уникальные', () => {
+  const s = freshState();
+  const sec = securityEvents(CONTENT.events);
+  assert.equal(recordSeenEvent(s, sec[0]), true);
+  assert.equal(recordSeenEvent(s, sec[0]), false, 'дубль не пишется');
+  assert.equal(recordSeenEvent(s, { id: 'ev_procrastination', cat: 'check HABITS' }), false, 'не-security игнорируется');
+  assert.equal(recordSeenEvent(s, null), false);
+  assert.deepEqual(s.seenEvents, [sec[0].id]);
+  recordSeenEvent(s, sec[1]);
+  recordSeenEvent(s, sec[2]);
+  assert.equal(seenSecurityCount(s, CONTENT.events), 3);
+  // чужой id не из контента не считается
+  s.seenEvents.push('ev_unknown');
+  assert.equal(seenSecurityCount(s, CONTENT.events), 3);
+});
+
+test('МОДУЛЬ 2: миграция v4→v5 добавляет seenEvents', () => {
+  const s = migrate({ version: 4, coins: 5 });
+  assert.equal(s.version, SAVE_VERSION);
+  assert.ok(SAVE_VERSION >= 5);
+  assert.deepEqual(s.seenEvents, []);
+  assert.equal(s.coins, 5);
+});

@@ -627,5 +627,7 @@ export default {
  "c.content.events.ev_class_link.tip": "Urgency + \"free\" + link = virus or phishing. Don't open such links and warn the class.",
  "c.content.events.ev_class_link.a.0": "Open it and register",
  "c.content.events.ev_class_link.a.1": "Forward the link to friends so they get coins too",
- "c.content.events.ev_class_link.a.2": "Don't open it and warn classmates"
+ "c.content.events.ev_class_link.a.2": "Don't open it and warn classmates",
+ "h.scenarii-iz": "Scenarios: {x}/{n}",
+ "h.scenarii-2": "Unique security scenarios you have already seen"
 };
