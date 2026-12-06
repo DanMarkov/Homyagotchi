@@ -654,5 +654,18 @@
   "j.quiz.obo-uzhe": "Les deux tests sont faits — résultats dans les Stats.",
   "j.stats.recog-pp": "Détection : {pre} % → {post} % ({delta})",
   "j.stats.recog-pre": "Détection (pré-test) : {pre} % — fais le post-test après 10+ scénarios",
-  "j.stats.recog-net": "Fais le test « Teste-toi » pour mesurer la détection des arnaques"
+  "j.stats.recog-net": "Fais le test « Teste-toi » pour mesurer la détection des arnaques",
+  "h.kopirovat-resultaty": "📋 COPIER MES RÉSULTATS",
+  "h.pilot-kod": "Code pilote",
+  "h.pilot-kod-ph": "Ex. BGU2027",
+  "h.pilot-kod-opis": "Si l'organisateur du pilote t'a donné un code, saisis-le : il apparaîtra en haut du résumé « Copier mes résultats ».",
+  "j.export.title": "🐹 Хомягочи — résultats du pilote",
+  "j.export.pilot": "Code pilote : {code}",
+  "j.export.date": "Date : {d}",
+  "j.export.scenarii": "Scénarios de sécurité vus : {x}/{n}",
+  "j.export.rating": "Note de cybersécurité : {pct} %",
+  "j.export.rating-net": "Note de cybersécurité : pas encore de données",
+  "j.export.streak-lvl": "Série : {streak} j · Niveau : {lvl}",
+  "j.export.skopirovano": "✅ Copié dans le presse-papiers !",
+  "j.export.oshibka": "Échec de la copie — sélectionne le texte et copie-le manuellement"
 }

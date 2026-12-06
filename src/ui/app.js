@@ -1,7 +1,7 @@
 import { initI18n, t, tr, getLang, setLang, onLangChange, applyStatic, LANG_NAMES } from '../i18n.js?v=43';
 import { load, save, wipe } from '../core/store.js?v=43';
 import { tick, petState } from '../core/pet.js?v=43';
-import { gainXP, dayCheck, owns, buy, habitDone, toggleHabit, logMood, answerEvent, moodAvg, eventsForAudience, securityRank, petAlert, useItem, isWifiEvent, itemCount, wifiBuffActive, coldBuffLeft, activeBuffs, satietyTick, applyFood, isSecurityEvent, securityEvents, recordSeenEvent, seenSecurityCount, quizPct, quizModeFor } from '../core/game.js?v=43';
+import { gainXP, dayCheck, owns, buy, habitDone, toggleHabit, logMood, answerEvent, moodAvg, eventsForAudience, securityRank, petAlert, useItem, isWifiEvent, itemCount, wifiBuffActive, coldBuffLeft, activeBuffs, satietyTick, applyFood, isSecurityEvent, securityEvents, recordSeenEvent, seenSecurityCount, quizPct, quizModeFor, buildExportText } from '../core/game.js?v=43';
 import { sfx } from './audio.js?v=43';
 import { renderMoodChart, ChatUI, setLastMoodEmoji } from './support.js?v=43';
 import { createSprite } from '../render/pixel-sprites.js?v=43';
@@ -418,6 +418,52 @@ els('btnChangeAudience').addEventListener('click', () => {
 els('btnQuiz').addEventListener('click', () => {
   sfx.click();
   gotoScreen('quiz');
+});
+
+/* пилот: «Код пилота» в настройках (сохраняется сразу, верхний регистр) */
+const pilotCodeInput = els('pilotCodeInput');
+if (pilotCodeInput) {
+  pilotCodeInput.value = S.pilotCode || '';
+  pilotCodeInput.addEventListener('change', () => {
+    S.pilotCode = (pilotCodeInput.value || '').trim().toUpperCase();
+    pilotCodeInput.value = S.pilotCode;
+    sfx.click();
+    persist();
+  });
+}
+
+/* буфер обмена: clipboard API + fallback (textarea + execCommand) для http/старых браузеров */
+async function copyText(txt) {
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(txt);
+      return true;
+    }
+  } catch (e) { /* fallback ниже */ }
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = txt;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.top = '0';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.focus();
+    ta.select();
+    const ok = document.execCommand('copy');
+    ta.remove();
+    return ok;
+  } catch (e) {
+    return false;
+  }
+}
+
+/* пилот: «Скопировать мои результаты» — текстовая сводка в буфер обмена */
+els('btnCopyResults').addEventListener('click', async () => {
+  sfx.click();
+  const txt = buildExportText(S, CONTENT.events);
+  const ok = await copyText(txt);
+  toast(t(ok ? 'j.export.skopirovano' : 'j.export.oshibka'));
 });
 
 /* ============ PET BUBBLE ============ */

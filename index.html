@@ -617,6 +617,22 @@
   .todo-item.done .todo-text { text-decoration: line-through; color: var(--muted); }
   .todo-reward { font-family: 'Comfortaa', 'Nunito', sans-serif; font-size: .75rem; white-space: nowrap; }
   .todo-add { display: flex; gap: 12px; margin-top: 16px; }
+  .text-input {
+    width: 100%;
+    border: 3px solid var(--line);
+    border-radius: 10px;
+    padding: 14px 16px;
+    font-family: 'Nunito', sans-serif;
+    font-size: 1.1rem;
+    font-weight: 600;
+    outline: none;
+    background: var(--card);
+    color: var(--ink);
+    box-shadow: inset 2px 2px 0 rgba(26,58,92,.08);
+    text-transform: uppercase;
+  }
+  .text-input:focus { border-color: var(--blue); }
+
   .todo-add input {
     flex: 1;
     border: 3px solid var(--line);
@@ -1465,6 +1481,7 @@
             <h3 data-i18n="h.raspoznavanie">🧠 РАСПОЗНАВАНИЕ МОШЕННИЧЕСТВА</h3>
             <div class="recog-line" id="recogLine"></div>
             <button class="btn btn-purple btn-block" id="btnQuiz" data-i18n="h.prover-sebya" style="margin-top:10px">ПРОВЕРЬ СЕБЯ</button>
+            <button class="btn btn-green btn-block" id="btnCopyResults" data-i18n="h.kopirovat-resultaty" style="margin-top:8px">📋 СКОПИРОВАТЬ МОИ РЕЗУЛЬТАТЫ</button>
           </div>
           <div class="stats-section">
             <h3 data-i18n="h.dostizheniya">🏅 ДОСТИЖЕНИЯ</h3>
@@ -1642,6 +1659,11 @@
           <button class="lang-btn" data-lang="en">🇬🇧 EN</button>
           <button class="lang-btn" data-lang="fr">🇫🇷 FR</button>
         </div>
+      </div>
+      <div class="card">
+        <div class="lang-row-title" data-i18n="h.pilot-kod">Код пилота</div>
+        <input type="text" class="text-input" id="pilotCodeInput" data-i18n-ph="h.pilot-kod-ph" placeholder="Например, BGU2027" maxlength="24" autocomplete="off" autocapitalize="characters">
+        <p data-i18n="h.pilot-kod-opis" style="color:var(--ink-soft);font-size:.95rem;margin-top:8px;line-height:1.5">Если организатор пилота выдал код — введи его: он попадёт в начало сводки «Скопировать мои результаты».</p>
       </div>
       <div class="card">
         <div style="display:flex;flex-direction:column;gap:14px">

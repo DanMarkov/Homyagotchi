@@ -654,5 +654,18 @@
   "j.quiz.obo-uzhe": "Both tests are done — see the results in Stats.",
   "j.stats.recog-pp": "Recognition: {pre}% → {post}% ({delta})",
   "j.stats.recog-pre": "Recognition (pre-test): {pre}% — take the post-test after 10+ scenarios",
-  "j.stats.recog-net": "Take the “Check yourself” quiz to measure scam recognition"
+  "j.stats.recog-net": "Take the “Check yourself” quiz to measure scam recognition",
+  "h.kopirovat-resultaty": "📋 COPY MY RESULTS",
+  "h.pilot-kod": "Pilot code",
+  "h.pilot-kod-ph": "E.g. BGU2027",
+  "h.pilot-kod-opis": "If your pilot organizer gave you a code, enter it — it will appear at the top of the «Copy my results» summary.",
+  "j.export.title": "🐹 Хомягочи — pilot results",
+  "j.export.pilot": "Pilot code: {code}",
+  "j.export.date": "Date: {d}",
+  "j.export.scenarii": "Security scenarios seen: {x}/{n}",
+  "j.export.rating": "Cybersecurity rating: {pct}%",
+  "j.export.rating-net": "Cybersecurity rating: no data yet",
+  "j.export.streak-lvl": "Streak: {streak} days · Level: {lvl}",
+  "j.export.skopirovano": "✅ Copied to clipboard!",
+  "j.export.oshibka": "Couldn't copy — select the text and copy it manually"
 }

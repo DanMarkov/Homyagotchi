@@ -306,3 +306,29 @@ export function quizModeFor(state) {
   if (!q.post) return 'post';
   return null;
 }
+
+/* ============ PILOT: выгрузка результатов (модуль 4) ============ */
+/* Текстовая сводка для буфера обмена: код пилота (если есть), дата, сценарии X/N,
+   строка распознавания (та же логика, что в статистике), рейтинг из stats.correct/total, streak, уровень. */
+export function buildExportText(state, events, now = Date.now()) {
+  const lines = [t('j.export.title')];
+  if (state.pilotCode) lines.push(t('j.export.pilot', { code: state.pilotCode }));
+  const d = new Date(now);
+  const dd = String(d.getDate()).padStart(2, '0');
+  const mm = String(d.getMonth() + 1).padStart(2, '0');
+  lines.push(t('j.export.date', { d: dd + '.' + mm + '.' + d.getFullYear() }));
+  lines.push(t('j.export.scenarii', { x: seenSecurityCount(state, events), n: securityEvents(events).length }));
+  const q = state.quiz || {};
+  if (q.pre && q.post) {
+    const dl = q.post.pct - q.pre.pct;
+    lines.push(t('j.stats.recog-pp', { pre: q.pre.pct, post: q.post.pct, delta: (dl >= 0 ? '+' : '') + dl }));
+  } else if (q.pre) {
+    lines.push(t('j.stats.recog-pre', { pre: q.pre.pct }));
+  } else {
+    lines.push(t('j.stats.recog-net'));
+  }
+  const pct = accuracy(state); // рейтинг кибербезопасности из stats.correct/total
+  lines.push(pct === null ? t('j.export.rating-net') : t('j.export.rating', { pct }));
+  lines.push(t('j.export.streak-lvl', { streak: state.streak || 0, lvl: state.lvl || 1 }));
+  return lines.join('\n');
+}

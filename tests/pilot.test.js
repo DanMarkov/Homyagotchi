@@ -120,3 +120,56 @@ test('МОДУЛЬ 3: миграция v5→v6 добавляет quiz { pre, po
   assert.deepEqual(s.quiz, { pre: null, post: null, postOffered: false });
   assert.equal(s.coins, 7, 'прочие поля не тронуты');
 });
+
+/* ===== МОДУЛЬ 4: выгрузка результатов + «Код пилота» ===== */
+import { buildExportText } from '../src/core/game.js';
+
+test('МОДУЛЬ 4: миграция v6→v7 добавляет pilotCode', () => {
+  const s = migrate({ version: 6, coins: 3 });
+  assert.equal(s.version, SAVE_VERSION);
+  assert.ok(SAVE_VERSION >= 7);
+  assert.equal(s.pilotCode, '');
+  assert.equal(s.coins, 3, 'прочие поля не тронуты');
+});
+
+test('МОДУЛЬ 4: buildExportText — полный вид (код, дата, сценарии X/15, pre→post (+N), рейтинг, streak/lvl)', () => {
+  const s = freshState();
+  s.pilotCode = 'BGU2027';
+  const sec = securityEvents(CONTENT.events);
+  s.seenEvents = sec.slice(0, 12).map((e) => e.id);
+  s.quiz = { pre: { pct: 40, at: 1 }, post: { pct: 60, at: 2 }, postOffered: true };
+  s.stats = { correct: 3, total: 4 }; // рейтинг = 75% из stats.correct/total
+  s.streak = 5;
+  s.lvl = 3;
+  const txt = buildExportText(s, CONTENT.events, new Date(2025, 11, 6, 12, 0, 0).getTime());
+  const lines = txt.split('\n');
+  assert.equal(lines.length, 7);
+  assert.equal(lines[0], '🐹 Хомягочи — результаты пилота');
+  assert.equal(lines[1], 'Код пилота: BGU2027');
+  assert.equal(lines[2], 'Дата: 06.12.2025');
+  assert.equal(lines[3], 'Сценарии безопасности: 12/15');
+  assert.equal(lines[4], 'Распознавание: 40% → 60% (+20)');
+  assert.equal(lines[5], 'Рейтинг кибербезопасности: 75%');
+  assert.equal(lines[6], 'Серия: 5 дн. · Уровень: 3');
+});
+
+test('МОДУЛЬ 4: buildExportText — без кода пилота, без тестов, без рейтинга', () => {
+  const s = freshState(); // pilotCode '', quiz null, stats 0/0
+  const txt = buildExportText(s, CONTENT.events, new Date(2025, 0, 2, 10, 0, 0).getTime());
+  const lines = txt.split('\n');
+  assert.equal(lines.length, 6);
+  assert.ok(!txt.includes('Код пилота:'), 'без кода строка кода не выводится');
+  assert.equal(lines[1], 'Дата: 02.01.2025');
+  assert.equal(lines[2], 'Сценарии безопасности: 0/15');
+  assert.ok(lines[3].length > 10, 'recog-net строка на месте');
+  assert.ok(lines[4].includes('пока нет данных'), 'рейтинг без данных');
+  assert.ok(lines[5].includes('Серия: 0 дн.') && lines[5].includes('Уровень: 1'));
+});
+
+test('МОДУЛЬ 4: buildExportText — только pre пройден (post ещё нет, стрелки нет)', () => {
+  const s = freshState();
+  s.quiz = { pre: { pct: 40, at: 1 }, post: null, postOffered: false };
+  const txt = buildExportText(s, CONTENT.events);
+  assert.ok(txt.includes('40%'));
+  assert.ok(!txt.includes('→'), 'pre→post стрелки нет, пока post не пройден');
+});
