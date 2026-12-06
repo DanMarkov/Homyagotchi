@@ -235,3 +235,30 @@ test('equipItem/unequipItem: только купленное, одна шапк�
   assert.equal(equipItem(s, 'wall', 'wall_mint').ok, true);
   assert.equal(s.equipped.wall, 'wall_mint');
 });
+
+/* ===== Жизни раунда (серия событий; НЕ S.health) ===== */
+import { ROUND_HP, heartStates, roundOver, newRoundStats } from '../src/core/game.js';
+
+test('жизни раунда: heartStates — 3 сердца, индекс >= hp помечен lost', () => {
+  assert.equal(ROUND_HP, 3);
+  assert.deepEqual(heartStates(3), ['ok', 'ok', 'ok']);
+  assert.deepEqual(heartStates(2), ['ok', 'ok', 'lost']);
+  assert.deepEqual(heartStates(1), ['ok', 'lost', 'lost']);
+  assert.deepEqual(heartStates(0), ['lost', 'lost', 'lost']);
+  assert.deepEqual(heartStates(5), ['ok', 'ok', 'ok'], 'hp выше максимума — все целые');
+  assert.deepEqual(heartStates(2, 5), ['ok', 'ok', 'lost', 'lost', 'lost'], 'кастомный total');
+});
+
+test('жизни раунда: roundOver — серия окончена только при hp <= 0', () => {
+  assert.equal(roundOver(3), false);
+  assert.equal(roundOver(1), false);
+  assert.equal(roundOver(0), true);
+  assert.equal(roundOver(-1), true);
+});
+
+test('жизни раунда: newRoundStats — чистый счётчик итога серии (верных/всего, монеты)', () => {
+  assert.deepEqual(newRoundStats(), { correct: 0, total: 0, coins: 0 });
+  const rs = newRoundStats();
+  rs.total++; rs.total++; rs.correct++; rs.coins += 10;
+  assert.deepEqual(rs, { correct: 1, total: 2, coins: 10 });
+});

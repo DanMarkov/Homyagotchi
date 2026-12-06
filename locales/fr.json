@@ -667,5 +667,8 @@
   "j.export.rating-net": "Note de cybersécurité : pas encore de données",
   "j.export.streak-lvl": "Série : {streak} j · Niveau : {lvl}",
   "j.export.skopirovano": "✅ Copié dans le presse-papiers !",
-  "j.export.oshibka": "Échec de la copie — sélectionne le texte et copie-le manuellement"
+  "j.export.oshibka": "Échec de la copie — sélectionne le texte et copie-le manuellement",
+  "h.nachat-zanovo": "🔄 RECOMMENCER",
+  "j.game.series-over": "Série terminée — les 3 cœurs sont perdus !",
+  "j.game.series-result": "Justes : {correct} sur {total} · Pièces cette série : +{coins}"
 }
