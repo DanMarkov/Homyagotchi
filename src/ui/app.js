@@ -1,11 +1,11 @@
-import { initI18n, t, tr, getLang, setLang, onLangChange, applyStatic, LANG_NAMES } from '../i18n.js?v=43';
-import { load, save, wipe } from '../core/store.js?v=43';
-import { tick, petState } from '../core/pet.js?v=43';
-import { gainXP, dayCheck, owns, buy, habitDone, toggleHabit, logMood, answerEvent, moodAvg, eventsForAudience, securityRank, petAlert, useItem, isWifiEvent, itemCount, wifiBuffActive, coldBuffLeft, activeBuffs, satietyTick, applyFood, isSecurityEvent, securityEvents, recordSeenEvent, seenSecurityCount, quizPct, quizModeFor, buildExportText } from '../core/game.js?v=43';
-import { sfx } from './audio.js?v=43';
-import { renderMoodChart, ChatUI, setLastMoodEmoji } from './support.js?v=43';
-import { createSprite } from '../render/pixel-sprites.js?v=43';
-import { FrenchUI, initFrSpeech } from './french.js?v=43';
+import { initI18n, t, tr, getLang, setLang, onLangChange, applyStatic, LANG_NAMES } from '../i18n.js?v=44';
+import { load, save, wipe } from '../core/store.js?v=44';
+import { tick, petState } from '../core/pet.js?v=44';
+import { gainXP, dayCheck, owns, buy, habitDone, toggleHabit, logMood, answerEvent, moodAvg, eventsForAudience, securityRank, petAlert, useItem, isWifiEvent, itemCount, wifiBuffActive, coldBuffLeft, activeBuffs, satietyTick, applyFood, isSecurityEvent, securityEvents, recordSeenEvent, seenSecurityCount, quizPct, quizModeFor, buildExportText } from '../core/game.js?v=44';
+import { sfx } from './audio.js?v=44';
+import { renderMoodChart, ChatUI, setLastMoodEmoji } from './support.js?v=44';
+import { createSprite } from '../render/pixel-sprites.js?v=44';
+import { FrenchUI, initFrSpeech } from './french.js?v=44';
 
 initI18n();
 let CONTENT = tr(window.__CONTENT__, 'c.content');
