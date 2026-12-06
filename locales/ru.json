@@ -667,5 +667,8 @@
   "j.export.rating-net": "Рейтинг кибербезопасности: пока нет данных",
   "j.export.streak-lvl": "Серия: {streak} дн. · Уровень: {lvl}",
   "j.export.skopirovano": "✅ Скопировано в буфер обмена!",
-  "j.export.oshibka": "Не удалось скопировать — выдели текст и скопируй вручную"
+  "j.export.oshibka": "Не удалось скопировать — выдели текст и скопируй вручную",
+  "h.nachat-zanovo": "🔄 НАЧАТЬ ЗАНОВО",
+  "j.game.series-over": "Серия окончена — все 3 сердца потеряны!",
+  "j.game.series-result": "Верно: {correct} из {total} · Монеты за серию: +{coins}"
 }

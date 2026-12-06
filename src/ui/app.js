@@ -1,11 +1,11 @@
-import { initI18n, t, tr, getLang, setLang, onLangChange, applyStatic, LANG_NAMES } from '../i18n.js?v=44';
-import { load, save, wipe } from '../core/store.js?v=44';
-import { tick, petState } from '../core/pet.js?v=44';
-import { gainXP, dayCheck, owns, buy, habitDone, toggleHabit, logMood, answerEvent, moodAvg, eventsForAudience, securityRank, petAlert, useItem, isWifiEvent, itemCount, wifiBuffActive, coldBuffLeft, activeBuffs, satietyTick, applyFood, isSecurityEvent, securityEvents, recordSeenEvent, seenSecurityCount, quizPct, quizModeFor, buildExportText } from '../core/game.js?v=44';
-import { sfx } from './audio.js?v=44';
-import { renderMoodChart, ChatUI, setLastMoodEmoji } from './support.js?v=44';
-import { createSprite } from '../render/pixel-sprites.js?v=44';
-import { FrenchUI, initFrSpeech } from './french.js?v=44';
+import { initI18n, t, tr, getLang, setLang, onLangChange, applyStatic, LANG_NAMES } from '../i18n.js?v=45';
+import { load, save, wipe } from '../core/store.js?v=45';
+import { tick, petState } from '../core/pet.js?v=45';
+import { gainXP, dayCheck, owns, buy, habitDone, toggleHabit, logMood, answerEvent, moodAvg, eventsForAudience, securityRank, petAlert, useItem, isWifiEvent, itemCount, wifiBuffActive, coldBuffLeft, activeBuffs, satietyTick, applyFood, isSecurityEvent, securityEvents, recordSeenEvent, seenSecurityCount, quizPct, quizModeFor, buildExportText, ROUND_HP, heartStates, roundOver, newRoundStats } from '../core/game.js?v=45';
+import { sfx } from './audio.js?v=45';
+import { renderMoodChart, ChatUI, setLastMoodEmoji } from './support.js?v=45';
+import { createSprite } from '../render/pixel-sprites.js?v=45';
+import { FrenchUI, initFrSpeech } from './french.js?v=45';
 
 initI18n();
 let CONTENT = tr(window.__CONTENT__, 'c.content');
@@ -869,18 +869,26 @@ function maybeOfferPostQuiz() {
 }
 
 let currentEvent = null;
-let gameLives = 3;
+let gameHp = ROUND_HP;   // жизни серии событий (в памяти раунда, НЕ S.health — здоровье питомца отдельно)
+let gameOver = false;    // серия окончена (gameHp <= 0), показан итог с кнопкой «Начать заново»
+let roundStats = newRoundStats(); // итог серии: верных/всего, монеты
+
+function resetGameHp() {
+  gameHp = ROUND_HP;
+  gameOver = false;
+  roundStats = newRoundStats();
+}
 let hintUsed = false;   // подсказка использована в текущем вопросе
 let coldApplied = false; // «Холодный разум» дал +10 сек этому вопросу
 let netSuspect = false;  // текущий вопрос — «подозрительная сеть» (бафф Wi-Fi)
 
 function startGame() {
-  if (currentEvent) return;
+  if (currentEvent || gameOver) return;
+  if (gameHp <= 0) resetGameHp(); // старт НОВОЙ серии (внутри серии gameHp > 0, тут не сбрасываем)
   const pool = eventsForAudience(CONTENT.events, S.audience);
   currentEvent = pool[Math.floor(Math.random() * pool.length)];
   if (recordSeenEvent(S, currentEvent)) { updateScenarioCounter(); persist(); } // пилот: счётчик «Сценарии: X из 15»
   gameTimeLeft = 25;
-  gameLives = 3;
   hintUsed = false;
   coldApplied = coldBuffLeft(S) > 0;
   if (coldApplied) gameTimeLeft += 10; // «Холодный разум»: +10 сек к таймеру этого сценария
@@ -931,13 +939,14 @@ function renderGameHearts(animateLost = false) {
   const gh = els('gameHearts');
   if (!gh) return;
   gh.innerHTML = '';
-  for (let i = 0; i < 3; i++) {
+  const states = heartStates(gameHp); // 3 сердца; индекс >= gameHp — 'lost' (серое)
+  states.forEach((st, i) => {
     const h = createSprite('heart', 3);
-    if (!h) continue;
-    if (i >= gameLives) h.classList.add('lost');
-    if (animateLost && i === gameLives) h.classList.add('heart-lost');
+    if (!h) return;
+    if (st === 'lost') h.classList.add('lost');
+    if (animateLost && i === gameHp) h.classList.add('heart-lost'); // последнее потерянное сердце — анимация разбиения
     gh.appendChild(h);
-  }
+  });
 }
 
 /* летящий чип награды от кнопки ответа к иконке в HUD */
@@ -967,18 +976,21 @@ function answerGame(idx, timeout = false) {
   clearInterval(gameTimer);
   gameTimer = null;
   const ok = answerEvent(S, currentEvent, idx); // idx = -1 (таймаут) засчитывается как неверный ответ
+  roundStats.total++;
+  if (ok) { roundStats.correct++; roundStats.coins += 10; } // +10 монет за верный ответ (как в answerEvent)
   let keySaved = false;
   if (!ok) {
     if (netSuspect) {
       // «Защита Wi-Fi»: провал в подозрительной сети не снимает сердечко (KP за провал и так не начисляется)
-    } else if (gameLives - 1 <= 0 && itemCount(S, 'key') > 0) {
+    } else if (gameHp - 1 <= 0 && itemCount(S, 'key') > 0) {
       S.items.key--; // «Защитный ключ»: одноразово восстанавливает 1 сердце при 0
-      gameLives = 1;
+      gameHp = 1;
       keySaved = true;
     } else {
-      gameLives = Math.max(0, gameLives - 1);
+      gameHp = Math.max(0, gameHp - 1); // неверный ответ снимает жизнь СЕРИИ (на след. вопросе не сбрасывается)
     }
   }
+  if (roundOver(gameHp)) gameOver = true; // жизни кончились — серия окончена, покажем итог
   const wasCold = coldApplied;
   if (wasCold) { S.buffs.coldLeft = Math.max(0, coldBuffLeft(S) - 1); coldApplied = false; }
   renderGameHearts(!ok);
@@ -1008,13 +1020,27 @@ function answerGame(idx, timeout = false) {
   if (wasCold) extra += `<div class="cold-phrase">${t("h.stop-dyshi-prover")}</div>`;
   if (!ok && netSuspect) extra += `<div class="cold-phrase" style="color:var(--red-dark)">${t("h.set-podozritelnaya-serdtse-sohraneno")}</div>`;
   if (keySaved) extra += `<div class="cold-phrase" style="color:var(--green-dark)">${t("h.zaschitnyy-klyuch-vosstanovil-1")}</div>`;
-  fb.innerHTML = '<div class="lesson-feedback ' + (ok ? 'ok' : 'bad') + '">' + head + currentEvent.tip + '</div>' + extra +
-    `<button class="btn btn-green btn-block" id="btnNextEvent" style="margin-top:12px">${t("h.sleduyuschee-zadanie")}</button>`;
-  els('btnNextEvent').onclick = () => {
-    currentEvent = null;
-    persist();
-    startGame();
-  };
+  if (gameOver) {
+    // конец серии: итог (верных/всего, монеты) + «Начать заново» (resetGameHp + новая серия)
+    fb.innerHTML = '<div class="lesson-feedback ' + (ok ? 'ok' : 'bad') + '">' + head + currentEvent.tip + '</div>' + extra +
+      '<div class="lesson-feedback bad" style="margin-top:10px"><b>' + t('j.game.series-over') + '</b><br>' +
+      t('j.game.series-result', { correct: roundStats.correct, total: roundStats.total, coins: roundStats.coins }) + '</div>' +
+      `<button class="btn btn-green btn-block" id="btnRestartSeries" style="margin-top:12px">${t("h.nachat-zanovo")}</button>`;
+    els('btnRestartSeries').onclick = () => {
+      currentEvent = null;
+      resetGameHp();
+      persist();
+      startGame();
+    };
+  } else {
+    fb.innerHTML = '<div class="lesson-feedback ' + (ok ? 'ok' : 'bad') + '">' + head + currentEvent.tip + '</div>' + extra +
+      `<button class="btn btn-green btn-block" id="btnNextEvent" style="margin-top:12px">${t("h.sleduyuschee-zadanie")}</button>`;
+    els('btnNextEvent').onclick = () => {
+      currentEvent = null;
+      persist();
+      startGame(); // следующий вопрос той же серии — gameHp НЕ сбрасывается
+    };
+  }
   renderBuffs();
   renderGameTools();
   persist();

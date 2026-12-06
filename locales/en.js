@@ -668,5 +668,8 @@ export default {
  "j.export.rating-net": "Cybersecurity rating: no data yet",
  "j.export.streak-lvl": "Streak: {streak} days · Level: {lvl}",
  "j.export.skopirovano": "✅ Copied to clipboard!",
- "j.export.oshibka": "Couldn't copy — select the text and copy it manually"
+ "j.export.oshibka": "Couldn't copy — select the text and copy it manually",
+ "h.nachat-zanovo": "🔄 START OVER",
+ "j.game.series-over": "Round over — all 3 hearts are lost!",
+ "j.game.series-result": "Correct: {correct} of {total} · Coins this round: +{coins}"
 };

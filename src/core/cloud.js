@@ -1,4 +1,4 @@
-import { t } from '../i18n.js?v=44';
+import { t } from '../i18n.js?v=45';
 import { SAVE_VERSION, migrate } from './store.js?v=4';
 
 const KEY_URL = 'SUPABASE_URL';

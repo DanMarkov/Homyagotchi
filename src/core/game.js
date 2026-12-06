@@ -1,4 +1,4 @@
-import { t, tr } from '../i18n.js?v=44';
+import { t, tr } from '../i18n.js?v=45';
 export function todayStr() { return new Date().toDateString(); }
 
 export function gainXP(state, n) {
@@ -332,3 +332,21 @@ export function buildExportText(state, events, now = Date.now()) {
   lines.push(t('j.export.streak-lvl', { streak: state.streak || 0, lvl: state.lvl || 1 }));
   return lines.join('\n');
 }
+
+/* ============ ЖИЗНИ РАУНДА (серия событий на игровом экране) ============
+   gameHp живёт в памяти раунда и НЕ привязан к state.health (здоровье питомца —
+   отдельная механика, верхняя панель topHearts её не трогает). */
+export const ROUND_HP = 3; // 3 жизни на серию событий
+
+/* Состояния сердец HUD: индекс >= hp → 'lost' (серое), иначе 'ok'. */
+export function heartStates(hp, total = ROUND_HP) {
+  const out = [];
+  for (let i = 0; i < total; i++) out.push(i >= hp ? 'lost' : 'ok');
+  return out;
+}
+
+/* Серия окончена, когда жизни кончились. */
+export function roundOver(hp) { return hp <= 0; }
+
+/* Счётчик итога серии (верных/всего, монеты) — для экрана «Серия окончена». */
+export function newRoundStats() { return { correct: 0, total: 0, coins: 0 }; }
