@@ -4,9 +4,11 @@ import { migrate, freshState, SAVE_VERSION, load, save, wipe, SAVE_KEY, BACKUP_K
 
 test('migrates v4 save to v5: seenEvents initialized, old data kept', () => {
   const s = migrate({ version: 4, coins: 9, seenEvents: ['ev_sms_package'] });
-  assert.equal(s.version, 5);
+  assert.equal(s.version, SAVE_VERSION);
+  assert.ok(SAVE_VERSION >= 5);
   assert.equal(s.coins, 9);
   assert.deepEqual(s.seenEvents, ['ev_sms_package']);
+  assert.deepEqual(s.quiz, { pre: null, post: null, postOffered: false }); // v6 (модуль 3)
   const s2 = migrate({ version: 4 });
   assert.deepEqual(s2.seenEvents, []);
 });

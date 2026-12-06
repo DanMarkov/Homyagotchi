@@ -1134,6 +1134,19 @@
   .room-scen { display: inline-flex; align-items: center; padding: 8px 12px; background: #fff; border: 3px solid var(--ink); border-radius: 12px; box-shadow: 3px 3px 0 rgba(26,58,92,.18); font-family: 'Press Start 2P', monospace; font-size: .55rem; color: var(--ink); white-space: nowrap; }
   @media (max-width: 720px) {
     .room-scen { font-size: .48rem; padding: 6px 8px; white-space: normal; text-align: center; }
+
+  /* ===== QUIZ «ПРОВЕРЬ СЕБЯ» (пилот) ===== */
+  .quiz-box { max-width: 640px; }
+  .quiz-progress { font-family: 'Press Start 2P', monospace; font-size: .55rem; color: var(--ink-soft); margin-bottom: 8px; }
+  .quiz-msg { background: #fff; border: 3px solid var(--ink); border-radius: 14px; box-shadow: 4px 4px 0 rgba(26,58,92,.18); padding: 18px; font-size: 1.15rem; line-height: 1.6; font-weight: 600; margin-bottom: 16px; overflow-wrap: break-word; }
+  .quiz-answers { display: flex; flex-direction: column; gap: 12px; }
+  .quiz-answers .btn { min-height: 52px; }
+  .recog-line { font-weight: 700; font-size: 1.05rem; overflow-wrap: break-word; }
+  @media (max-width: 720px) {
+    .quiz-msg { font-size: 1rem; padding: 14px; }
+    .quiz-answers .btn { font-size: .8rem; min-height: 48px; }
+    .recog-line { font-size: .95rem; }
+  }
   }
 
   /* ===== FRENCH MODULE (модуль «Французский») ===== */
@@ -1449,6 +1462,11 @@
             <div id="ratingBlock"></div>
           </div>
           <div class="stats-section">
+            <h3 data-i18n="h.raspoznavanie">🧠 РАСПОЗНАВАНИЕ МОШЕННИЧЕСТВА</h3>
+            <div class="recog-line" id="recogLine"></div>
+            <button class="btn btn-purple btn-block" id="btnQuiz" data-i18n="h.prover-sebya" style="margin-top:10px">ПРОВЕРЬ СЕБЯ</button>
+          </div>
+          <div class="stats-section">
             <h3 data-i18n="h.dostizheniya">🏅 ДОСТИЖЕНИЯ</h3>
             <div id="achievementList"></div>
           </div>
@@ -1508,6 +1526,16 @@
       <div id="frenchRunner" class="hidden">
         <div class="fr-lesson" id="frLesson"></div>
       </div>
+    </div>
+
+    <!-- ===== QUIZ / «ПРОВЕРЬ СЕБЯ» (пилот: pre/post-тест) ===== -->
+    <div class="screen" id="screen-quiz">
+      <div class="screen-title">
+        <span class="t-icon" style="background:var(--purple);color:#fff">🧠</span>
+        <span data-i18n="h.prover-sebya">ПРОВЕРЬ СЕБЯ</span>
+      </div>
+      <p data-i18n="h.quiz-opisanie" style="color:var(--ink-soft);font-size:1.1rem;margin-bottom:14px;font-weight:500">10 сообщений. Определи: где всё в порядке, а где — мошенничество.</p>
+      <div class="quiz-box" id="quizBox"></div>
     </div>
 
     <!-- ===== THEORY / LESSONS ===== -->

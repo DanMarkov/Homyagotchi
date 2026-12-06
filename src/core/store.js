@@ -1,5 +1,5 @@
 const SAVE_KEY = 'khomyagochi_pixel';
-const SAVE_VERSION = 5;
+const SAVE_VERSION = 6;
 
 const DEFAULT_STATE = () => ({
   version: SAVE_VERSION,
@@ -21,7 +21,8 @@ const DEFAULT_STATE = () => ({
   notifications: false,
   stats: { correct: 0, total: 0 },
   fr: { boxes: {}, lessons: {} }, // модуль «Французский»: SRS-боксы и пройденные уроки
-  seenEvents: [] // пилот: id встреченных security-событий (счётчик «Сценарии: X из 15»)
+  seenEvents: [], // пилот: id встреченных security-событий (счётчик «Сценарии: X из 15»)
+  quiz: { pre: null, post: null, postOffered: false } // пилот: pre/post-тест «Проверь себя», результат { pct, at }
 });
 
 const MIGRATIONS = {
@@ -53,6 +54,14 @@ const MIGRATIONS = {
   4: (s) => {
     s.version = 5;
     if (!Array.isArray(s.seenEvents)) s.seenEvents = [];
+    return s;
+  },
+  5: (s) => {
+    s.version = 6;
+    if (!s.quiz || typeof s.quiz !== 'object') s.quiz = { pre: null, post: null, postOffered: false };
+    if (s.quiz.pre === undefined) s.quiz.pre = null;
+    if (s.quiz.post === undefined) s.quiz.post = null;
+    if (s.quiz.postOffered === undefined) s.quiz.postOffered = false;
     return s;
   }
 };

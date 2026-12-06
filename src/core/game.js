@@ -285,3 +285,24 @@ export function seenSecurityCount(state, events) {
   const secIds = new Set(securityEvents(events).map((e) => e.id));
   return (state.seenEvents || []).filter((id) => secIds.has(id)).length;
 }
+
+/* ============ PILOT: pre/post-тест «Проверь себя» ============ */
+
+/* Процент верных: ответ верен, если игрок назвал «подозрительно» ровно мошенническое сообщение. */
+export function quizPct(answers, items) {
+  if (!items || !items.length) return 0;
+  let ok = 0;
+  items.forEach((q, i) => {
+    const a = answers[i];
+    if ((a === 'scam') === !!q.scam) ok++;
+  });
+  return Math.round(ok / items.length * 100);
+}
+
+/* Какой тест проходить: pre, пока он не пройден; post — пока он не пройден; иначе null (оба пройдены). */
+export function quizModeFor(state) {
+  const q = (state && state.quiz) || {};
+  if (!q.pre) return 'pre';
+  if (!q.post) return 'post';
+  return null;
+}

@@ -73,3 +73,50 @@ test('МОДУЛЬ 2: миграция v4→v5 добавляет seenEvents', (
   assert.deepEqual(s.seenEvents, []);
   assert.equal(s.coins, 5);
 });
+
+/* ===== МОДУЛЬ 3: pre/post-тест «Проверь себя» ===== */
+import { quizPct, quizModeFor } from '../src/core/game.js';
+
+test('МОДУЛЬ 3: в content.json отдельный массив quiz — 10 вопросов, 5 мошеннических, формат id/scam/text', () => {
+  assert.ok(Array.isArray(CONTENT.quiz), 'quiz — отдельный массив верхнего уровня');
+  assert.equal(CONTENT.quiz.length, 10);
+  assert.equal(CONTENT.quiz.filter((q) => q.scam).length, 5, 'ровно 5 scam из 10');
+  for (const q of CONTENT.quiz) {
+    assert.ok(q.id && q.id.startsWith('qz'), 'id: ' + q.id);
+    assert.equal(typeof q.scam, 'boolean', q.id + ': scam boolean');
+    assert.ok(typeof q.text === 'string' && q.text.length > 10, q.id + ': text');
+  }
+});
+
+test('МОДУЛЬ 3: content.js синхронизирован с content.json (включая quiz)', () => {
+  const w = {};
+  new Function('window', readFileSync(path.join(ROOT, 'content/content.js'), 'utf8'))(w);
+  assert.deepEqual(w.__CONTENT__.quiz, CONTENT.quiz);
+});
+
+test('МОДУЛЬ 3: quizPct — процент верных (ответ «scam» верен ⇔ q.scam)', () => {
+  const items = CONTENT.quiz;
+  const allRight = items.map((q) => (q.scam ? 'scam' : 'ok'));
+  assert.equal(quizPct(allRight, items), 100);
+  const allWrong = items.map((q) => (q.scam ? 'ok' : 'scam'));
+  assert.equal(quizPct(allWrong, items), 0);
+  const mixed = items.map((q, i) => (i < 6 ? (q.scam ? 'scam' : 'ok') : (q.scam ? 'ok' : 'scam')));
+  assert.equal(quizPct(mixed, items), 60, '6 из 10 верно = 60%');
+  assert.equal(quizPct([], []), 0, 'пустой тест = 0');
+});
+
+test('МОДУЛЬ 3: quizModeFor — pre → post → null', () => {
+  assert.equal(quizModeFor({}), 'pre');
+  assert.equal(quizModeFor({ quiz: { pre: null, post: null, postOffered: false } }), 'pre');
+  assert.equal(quizModeFor({ quiz: { pre: { pct: 40, at: 1 }, post: null } }), 'post');
+  assert.equal(quizModeFor({ quiz: { pre: { pct: 40 }, post: { pct: 60 } } }), null);
+  assert.equal(quizModeFor(null), 'pre');
+});
+
+test('МОДУЛЬ 3: миграция v5→v6 добавляет quiz { pre, post, postOffered }', () => {
+  const s = migrate({ version: 5, coins: 7 });
+  assert.equal(s.version, SAVE_VERSION);
+  assert.ok(SAVE_VERSION >= 6);
+  assert.deepEqual(s.quiz, { pre: null, post: null, postOffered: false });
+  assert.equal(s.coins, 7, 'прочие поля не тронуты');
+});
