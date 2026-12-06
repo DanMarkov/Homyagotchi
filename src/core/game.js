@@ -1,4 +1,4 @@
-import { t, tr } from '../i18n.js?v=43';
+import { t, tr } from '../i18n.js?v=44';
 export function todayStr() { return new Date().toDateString(); }
 
 export function gainXP(state, n) {
@@ -259,4 +259,76 @@ export function moodAvg(log, n = 7) {
 export function dailyGoalProgress(state, goalXp) {
   if (state.dailyXpDay !== todayStr()) return 0;
   return Math.min(100, Math.round((state.dailyXp || 0) / goalXp * 100));
+}
+
+/* ============ PILOT: счётчик уникальных встреченных security-сценариев («Сценарии: X из 15») ============ */
+
+export function isSecurityEvent(ev) {
+  return /SECURITY/i.test((ev && ev.cat) || '');
+}
+
+export function securityEvents(events) {
+  return (events || []).filter(isSecurityEvent);
+}
+
+/* Запоминает id события, если оно security и ещё не встречалось. Возвращает true, если добавлено новое. */
+export function recordSeenEvent(state, ev) {
+  if (!ev || !isSecurityEvent(ev)) return false;
+  if (!Array.isArray(state.seenEvents)) state.seenEvents = [];
+  if (state.seenEvents.indexOf(ev.id) !== -1) return false;
+  state.seenEvents.push(ev.id);
+  return true;
+}
+
+/* Число уникальных security-событий из контента, которые игрок уже встречал. */
+export function seenSecurityCount(state, events) {
+  const secIds = new Set(securityEvents(events).map((e) => e.id));
+  return (state.seenEvents || []).filter((id) => secIds.has(id)).length;
+}
+
+/* ============ PILOT: pre/post-тест «Проверь себя» ============ */
+
+/* Процент верных: ответ верен, если игрок назвал «подозрительно» ровно мошенническое сообщение. */
+export function quizPct(answers, items) {
+  if (!items || !items.length) return 0;
+  let ok = 0;
+  items.forEach((q, i) => {
+    const a = answers[i];
+    if ((a === 'scam') === !!q.scam) ok++;
+  });
+  return Math.round(ok / items.length * 100);
+}
+
+/* Какой тест проходить: pre, пока он не пройден; post — пока он не пройден; иначе null (оба пройдены). */
+export function quizModeFor(state) {
+  const q = (state && state.quiz) || {};
+  if (!q.pre) return 'pre';
+  if (!q.post) return 'post';
+  return null;
+}
+
+/* ============ PILOT: выгрузка результатов (модуль 4) ============ */
+/* Текстовая сводка для буфера обмена: код пилота (если есть), дата, сценарии X/N,
+   строка распознавания (та же логика, что в статистике), рейтинг из stats.correct/total, streak, уровень. */
+export function buildExportText(state, events, now = Date.now()) {
+  const lines = [t('j.export.title')];
+  if (state.pilotCode) lines.push(t('j.export.pilot', { code: state.pilotCode }));
+  const d = new Date(now);
+  const dd = String(d.getDate()).padStart(2, '0');
+  const mm = String(d.getMonth() + 1).padStart(2, '0');
+  lines.push(t('j.export.date', { d: dd + '.' + mm + '.' + d.getFullYear() }));
+  lines.push(t('j.export.scenarii', { x: seenSecurityCount(state, events), n: securityEvents(events).length }));
+  const q = state.quiz || {};
+  if (q.pre && q.post) {
+    const dl = q.post.pct - q.pre.pct;
+    lines.push(t('j.stats.recog-pp', { pre: q.pre.pct, post: q.post.pct, delta: (dl >= 0 ? '+' : '') + dl }));
+  } else if (q.pre) {
+    lines.push(t('j.stats.recog-pre', { pre: q.pre.pct }));
+  } else {
+    lines.push(t('j.stats.recog-net'));
+  }
+  const pct = accuracy(state); // рейтинг кибербезопасности из stats.correct/total
+  lines.push(pct === null ? t('j.export.rating-net') : t('j.export.rating', { pct }));
+  lines.push(t('j.export.streak-lvl', { streak: state.streak || 0, lvl: state.lvl || 1 }));
+  return lines.join('\n');
 }

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>🐹 Хомягочи</title>
 <link href="https://fonts.googleapis.com/css2?family=Comfortaa:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="src/render/sprites.css?v=43">
+<link rel="stylesheet" href="src/render/sprites.css?v=44">
 <style>
   :root {
     --bg: #cfe9f9;
@@ -617,6 +617,22 @@
   .todo-item.done .todo-text { text-decoration: line-through; color: var(--muted); }
   .todo-reward { font-family: 'Comfortaa', 'Nunito', sans-serif; font-size: .75rem; white-space: nowrap; }
   .todo-add { display: flex; gap: 12px; margin-top: 16px; }
+  .text-input {
+    width: 100%;
+    border: 3px solid var(--line);
+    border-radius: 10px;
+    padding: 14px 16px;
+    font-family: 'Nunito', sans-serif;
+    font-size: 1.1rem;
+    font-weight: 600;
+    outline: none;
+    background: var(--card);
+    color: var(--ink);
+    box-shadow: inset 2px 2px 0 rgba(26,58,92,.08);
+    text-transform: uppercase;
+  }
+  .text-input:focus { border-color: var(--blue); }
+
   .todo-add input {
     flex: 1;
     border: 3px solid var(--line);
@@ -1130,6 +1146,25 @@
   @keyframes toastIn { from { opacity: 0; transform: translateX(-50%) translateY(-16px); } to { opacity: 1; transform: translateX(-50%) translateY(0); } }
   @keyframes toastOut { to { opacity: 0; transform: translateX(-50%) translateY(-16px); } }
 
+  /* ===== PILOT: счётчик «Сценарии: X из 15» на главном экране ===== */
+  .room-scen { display: inline-flex; align-items: center; padding: 8px 12px; background: #fff; border: 3px solid var(--ink); border-radius: 12px; box-shadow: 3px 3px 0 rgba(26,58,92,.18); font-family: 'Press Start 2P', monospace; font-size: .55rem; color: var(--ink); white-space: nowrap; }
+  @media (max-width: 720px) {
+    .room-scen { font-size: .48rem; padding: 6px 8px; white-space: normal; text-align: center; }
+
+  /* ===== QUIZ «ПРОВЕРЬ СЕБЯ» (пилот) ===== */
+  .quiz-box { max-width: 640px; }
+  .quiz-progress { font-family: 'Press Start 2P', monospace; font-size: .55rem; color: var(--ink-soft); margin-bottom: 8px; }
+  .quiz-msg { background: #fff; border: 3px solid var(--ink); border-radius: 14px; box-shadow: 4px 4px 0 rgba(26,58,92,.18); padding: 18px; font-size: 1.15rem; line-height: 1.6; font-weight: 600; margin-bottom: 16px; overflow-wrap: break-word; }
+  .quiz-answers { display: flex; flex-direction: column; gap: 12px; }
+  .quiz-answers .btn { min-height: 52px; }
+  .recog-line { font-weight: 700; font-size: 1.05rem; overflow-wrap: break-word; }
+  @media (max-width: 720px) {
+    .quiz-msg { font-size: 1rem; padding: 14px; }
+    .quiz-answers .btn { font-size: .8rem; min-height: 48px; }
+    .recog-line { font-size: .95rem; }
+  }
+  }
+
   /* ===== FRENCH MODULE (модуль «Французский») ===== */
   .module-card { display: flex; align-items: center; gap: 12px; background: #fff; border: 3px solid var(--ink); border-radius: 14px; box-shadow: 4px 4px 0 rgba(26,58,92,.18); padding: 12px 14px; margin-bottom: 14px; cursor: pointer; }
   .module-card:hover { transform: translate(-1px,-1px); box-shadow: 5px 5px 0 rgba(26,58,92,.18); }
@@ -1400,6 +1435,7 @@
           <button class="room-action-btn stats" data-goto="stats">
             <span class="ra-icon" id="roomStatsIcon"></span><span data-i18n="h.statistika" class="ra-text">СТАТИСТИКА</span>
           </button>
+          <span class="room-scen" id="roomScenarios" data-i18n-title="h.scenarii-2"></span>
         </div>
 
         <div class="room-side-left">
@@ -1440,6 +1476,12 @@
           <div class="stats-section">
             <h3 data-i18n="h.reyting-kiberbezopasnosti">🎖️ РЕЙТИНГ КИБЕРБЕЗОПАСНОСТИ</h3>
             <div id="ratingBlock"></div>
+          </div>
+          <div class="stats-section">
+            <h3 data-i18n="h.raspoznavanie">🧠 РАСПОЗНАВАНИЕ МОШЕННИЧЕСТВА</h3>
+            <div class="recog-line" id="recogLine"></div>
+            <button class="btn btn-purple btn-block" id="btnQuiz" data-i18n="h.prover-sebya" style="margin-top:10px">ПРОВЕРЬ СЕБЯ</button>
+            <button class="btn btn-green btn-block" id="btnCopyResults" data-i18n="h.kopirovat-resultaty" style="margin-top:8px">📋 СКОПИРОВАТЬ МОИ РЕЗУЛЬТАТЫ</button>
           </div>
           <div class="stats-section">
             <h3 data-i18n="h.dostizheniya">🏅 ДОСТИЖЕНИЯ</h3>
@@ -1501,6 +1543,16 @@
       <div id="frenchRunner" class="hidden">
         <div class="fr-lesson" id="frLesson"></div>
       </div>
+    </div>
+
+    <!-- ===== QUIZ / «ПРОВЕРЬ СЕБЯ» (пилот: pre/post-тест) ===== -->
+    <div class="screen" id="screen-quiz">
+      <div class="screen-title">
+        <span class="t-icon" style="background:var(--purple);color:#fff">🧠</span>
+        <span data-i18n="h.prover-sebya">ПРОВЕРЬ СЕБЯ</span>
+      </div>
+      <p data-i18n="h.quiz-opisanie" style="color:var(--ink-soft);font-size:1.1rem;margin-bottom:14px;font-weight:500">10 сообщений. Определи: где всё в порядке, а где — мошенничество.</p>
+      <div class="quiz-box" id="quizBox"></div>
     </div>
 
     <!-- ===== THEORY / LESSONS ===== -->
@@ -1609,6 +1661,11 @@
         </div>
       </div>
       <div class="card">
+        <div class="lang-row-title" data-i18n="h.pilot-kod">Код пилота</div>
+        <input type="text" class="text-input" id="pilotCodeInput" data-i18n-ph="h.pilot-kod-ph" placeholder="Например, BGU2027" maxlength="24" autocomplete="off" autocapitalize="characters">
+        <p data-i18n="h.pilot-kod-opis" style="color:var(--ink-soft);font-size:.95rem;margin-top:8px;line-height:1.5">Если организатор пилота выдал код — введи его: он попадёт в начало сводки «Скопировать мои результаты».</p>
+      </div>
+      <div class="card">
         <div style="display:flex;flex-direction:column;gap:14px">
           <button data-i18n="h.smenit-uroven-auditoriyu" class="btn btn-ghost btn-block" id="btnChangeAudience" style="justify-content:flex-start">🎯 Сменить уровень (аудиторию)</button>
           <button data-i18n="h.zvuk-vkl" class="btn btn-ghost btn-block" id="btnToggleSound" style="justify-content:flex-start">🔊 Звук: вкл</button>
@@ -1659,12 +1716,12 @@
     </div>
   </div>
 
-  <script src="content/config.js?v=43"></script>
-  <script src="content/content.js?v=43"></script>
-  <script src="content/lessons.js?v=43"></script>
-  <script src="content/shop.js?v=43"></script>
-  <script src="content/fr/words.js?v=43"></script>
-  <script src="content/fr/units.js?v=43"></script>
-  <script type="module" src="src/ui/app.js?v=43"></script>
+  <script src="content/config.js?v=44"></script>
+  <script src="content/content.js?v=44"></script>
+  <script src="content/lessons.js?v=44"></script>
+  <script src="content/shop.js?v=44"></script>
+  <script src="content/fr/words.js?v=44"></script>
+  <script src="content/fr/units.js?v=44"></script>
+  <script type="module" src="src/ui/app.js?v=44"></script>
 </body>
 </html>

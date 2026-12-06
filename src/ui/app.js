@@ -1,11 +1,11 @@
-import { initI18n, t, tr, getLang, setLang, onLangChange, applyStatic, LANG_NAMES } from '../i18n.js?v=43';
-import { load, save, wipe } from '../core/store.js?v=43';
-import { tick, petState } from '../core/pet.js?v=43';
-import { gainXP, dayCheck, owns, buy, habitDone, toggleHabit, logMood, answerEvent, moodAvg, eventsForAudience, securityRank, petAlert, useItem, isWifiEvent, itemCount, wifiBuffActive, coldBuffLeft, activeBuffs, satietyTick, applyFood } from '../core/game.js?v=43';
-import { sfx } from './audio.js?v=43';
-import { renderMoodChart, ChatUI, setLastMoodEmoji } from './support.js?v=43';
-import { createSprite } from '../render/pixel-sprites.js?v=43';
-import { FrenchUI, initFrSpeech } from './french.js?v=43';
+import { initI18n, t, tr, getLang, setLang, onLangChange, applyStatic, LANG_NAMES } from '../i18n.js?v=44';
+import { load, save, wipe } from '../core/store.js?v=44';
+import { tick, petState } from '../core/pet.js?v=44';
+import { gainXP, dayCheck, owns, buy, habitDone, toggleHabit, logMood, answerEvent, moodAvg, eventsForAudience, securityRank, petAlert, useItem, isWifiEvent, itemCount, wifiBuffActive, coldBuffLeft, activeBuffs, satietyTick, applyFood, isSecurityEvent, securityEvents, recordSeenEvent, seenSecurityCount, quizPct, quizModeFor, buildExportText } from '../core/game.js?v=44';
+import { sfx } from './audio.js?v=44';
+import { renderMoodChart, ChatUI, setLastMoodEmoji } from './support.js?v=44';
+import { createSprite } from '../render/pixel-sprites.js?v=44';
+import { FrenchUI, initFrSpeech } from './french.js?v=44';
 
 initI18n();
 let CONTENT = tr(window.__CONTENT__, 'c.content');
@@ -298,7 +298,7 @@ function renderTopbarSprites() {
 }
 
 /* ============ NAVIGATION ============ */
-const SCREENS = ['audience', 'home', 'stats', 'habits', 'french', 'theory', 'game', 'shop', 'support', 'settings'];
+const SCREENS = ['audience', 'home', 'stats', 'habits', 'french', 'quiz', 'theory', 'game', 'shop', 'support', 'settings'];
 const NAV_MAP = { home: 'home', habits: 'habits', theory: 'theory', game: 'game', shop: 'shop', support: 'support', stats: 'stats', settings: 'settings' };
 let currentScreen = null;
 
@@ -322,11 +322,12 @@ function gotoScreen(name) {
   if (name === 'game') startGame();
   if (name === 'shop') renderShop();
   if (name === 'french') frenchUI.renderBrowse();
+  if (name === 'quiz') startQuiz();
   if (name === 'support') {
     renderMoodChart(S, els('moodChart'));
     if (!chatUI) initChat();
   }
-  if (name === 'home') { renderPetBubble(); renderPetSprite(); mountDecorSprites(); updateFrBadge(); }
+  if (name === 'home') { renderPetBubble(); renderPetSprite(); mountDecorSprites(); updateFrBadge(); updateScenarioCounter(); }
 }
 
 $$('[data-goto]').forEach((btn) => {
@@ -359,8 +360,17 @@ function renderBuffs() {
   });
 }
 
+function updateScenarioCounter() {
+  const el = els('roomScenarios');
+  if (!el) return;
+  const n = securityEvents(CONTENT.events).length;
+  const x = seenSecurityCount(S, CONTENT.events);
+  el.textContent = t('h.scenarii-iz', { x, n });
+}
+
 function renderTopbar() {
   satietyTick(S);
+  updateScenarioCounter();
   els('topSatiety').textContent = Math.round(S.satiety);
   els('topCoins').textContent = S.coins;
   els('topKp').textContent = S.lvl * 10 + S.xp;
@@ -398,10 +408,62 @@ els('btnStartGame').addEventListener('click', () => {
   persist();
   toast(t("j.app.dobro-pozhalovat-homya-2"));
   gotoScreen('home');
+  if (!S.quiz.pre) setTimeout(() => offerQuiz('pre'), 600); // пилот: pre-тест сразу после онбординга
 });
 
 els('btnChangeAudience').addEventListener('click', () => {
   showAudience();
+});
+
+els('btnQuiz').addEventListener('click', () => {
+  sfx.click();
+  gotoScreen('quiz');
+});
+
+/* пилот: «Код пилота» в настройках (сохраняется сразу, верхний регистр) */
+const pilotCodeInput = els('pilotCodeInput');
+if (pilotCodeInput) {
+  pilotCodeInput.value = S.pilotCode || '';
+  pilotCodeInput.addEventListener('change', () => {
+    S.pilotCode = (pilotCodeInput.value || '').trim().toUpperCase();
+    pilotCodeInput.value = S.pilotCode;
+    sfx.click();
+    persist();
+  });
+}
+
+/* буфер обмена: clipboard API + fallback (textarea + execCommand) для http/старых браузеров */
+async function copyText(txt) {
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(txt);
+      return true;
+    }
+  } catch (e) { /* fallback ниже */ }
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = txt;
+    ta.setAttribute('readonly', '');
+    ta.style.position = 'fixed';
+    ta.style.top = '0';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.focus();
+    ta.select();
+    const ok = document.execCommand('copy');
+    ta.remove();
+    return ok;
+  } catch (e) {
+    return false;
+  }
+}
+
+/* пилот: «Скопировать мои результаты» — текстовая сводка в буфер обмена */
+els('btnCopyResults').addEventListener('click', async () => {
+  sfx.click();
+  const txt = buildExportText(S, CONTENT.events);
+  const ok = await copyText(txt);
+  toast(t(ok ? 'j.export.skopirovano' : 'j.export.oshibka'));
 });
 
 /* ============ PET BUBBLE ============ */
@@ -495,6 +557,18 @@ function renderStats() {
       rankIcon.textContent = '';
       const t = createSprite('trophy_icon', 2);
       if (t) rankIcon.appendChild(t);
+    }
+  }
+  const rl = els('recogLine'); // пилот: строка «Распознавание: pre% → post% (+N) »
+  if (rl) {
+    const q = S.quiz || {};
+    if (q.pre && q.post) {
+      const d = q.post.pct - q.pre.pct;
+      rl.textContent = t('j.stats.recog-pp', { pre: q.pre.pct, post: q.post.pct, delta: (d >= 0 ? '+' : '') + d });
+    } else if (q.pre) {
+      rl.textContent = t('j.stats.recog-pre', { pre: q.pre.pct });
+    } else {
+      rl.textContent = t('j.stats.recog-net');
     }
   }
   mountSprite('statsPet', 'hori_body', 3, hatNow());
@@ -689,6 +763,111 @@ const lessonUI = new LessonRunnerUI(LESSONS, S, { onSave: persist, onToast: toas
 /* ============ GAME / EVENT ============ */
 let gameTimer = null;
 let gameTimeLeft = 25;
+/* ============ PILOT: QUIZ «ПРОВЕРЬ СЕБЯ» (pre/post-тест) ============ */
+let quizRun = null; // { mode: 'pre'|'post', idx, answers: [] }
+
+function quizItems() { return (CONTENT.quiz || []); }
+
+function startQuiz() {
+  const mode = quizModeFor(S); // pre, пока не пройден; post — пока не пройден; иначе null
+  quizRun = mode ? { mode, idx: 0, answers: [] } : null;
+  renderQuiz();
+}
+
+function renderQuiz() {
+  const box = els('quizBox');
+  if (!box) return;
+  const items = quizItems();
+  if (!quizRun || !items.length) {
+    box.innerHTML = '<div class="lesson-feedback ok" style="margin-bottom:14px">' + t('j.quiz.obo-uzhe') + '</div>' +
+      '<button class="btn btn-blue btn-block" id="quizBack">' + t('h.statistika-2') + '</button>';
+    const bb = els('quizBack');
+    if (bb) bb.onclick = () => { sfx.click(); gotoScreen('stats'); };
+    return;
+  }
+  if (quizRun.idx >= items.length) { finishQuiz(); return; }
+  const q = items[quizRun.idx];
+  const donePct = Math.round(quizRun.idx / items.length * 100);
+  box.innerHTML =
+    '<div class="quiz-progress">' + t('j.quiz.vopros', { i: quizRun.idx + 1, n: items.length }) + '</div>' +
+    '<div class="progress-bar" style="margin-bottom:16px"><div class="progress-fill" style="width:' + donePct + '%"></div></div>' +
+    '<div class="quiz-msg">«' + q.text + '»</div>' +
+    '<div class="quiz-answers">' +
+    '<button class="btn btn-green btn-block" id="quizBtnOk">' + t('h.poryadok') + '</button>' +
+    '<button class="btn btn-orange btn-block" id="quizBtnScam">' + t('h.podozritelno') + '</button>' +
+    '</div>';
+  els('quizBtnOk').onclick = () => quizAnswer('ok');
+  els('quizBtnScam').onclick = () => quizAnswer('scam');
+}
+
+function quizAnswer(val) {
+  if (!quizRun) return;
+  quizRun.answers[quizRun.idx] = val; // 'ok' | 'scam'
+  quizRun.idx++;
+  sfx.click();
+  renderQuiz();
+}
+
+function finishQuiz() {
+  const items = quizItems();
+  const mode = quizRun.mode;
+  const pct = quizPct(quizRun.answers, items);
+  quizRun = null;
+  S.quiz[mode] = { pct, at: Date.now() };
+  persist();
+  const box = els('quizBox');
+  if (!box) return;
+  box.innerHTML =
+    '<div class="lesson-feedback ok" style="margin-bottom:14px;text-align:center">' + t('j.quiz.result', { pct }) + '</div>' +
+    '<button class="btn btn-green btn-block" id="quizDone">' + t('j.quiz.ok') + '</button>';
+  els('quizDone').onclick = () => { sfx.click(); gotoScreen('stats'); };
+  if (mode === 'post') toast(t('j.quiz.result', { pct }));
+}
+
+/* Модалка-предложение теста (общий modalBg, свой helper — не трогаем Escape-обработчик) */
+function openModal(title, body, buttons) {
+  const bg = els('modalBg');
+  if (!bg) return;
+  els('mTitle').textContent = title;
+  els('mQuestion').textContent = body;
+  els('mResult').classList.add('hidden');
+  const btns = els('mBtns');
+  btns.innerHTML = '';
+  (buttons || []).forEach((b) => {
+    const el = document.createElement('button');
+    el.textContent = b.label;
+    if (b.cls) el.classList.add(b.cls);
+    el.onclick = () => { closeModal(); sfx.click(); if (b.onClick) b.onClick(); };
+    btns.appendChild(el);
+  });
+  bg.classList.remove('hidden');
+}
+
+function closeModal() {
+  const bg = els('modalBg');
+  if (bg) bg.classList.add('hidden');
+}
+
+function offerQuiz(mode) {
+  openModal(
+    t('h.prover-sebya'),
+    t(mode === 'pre' ? 'j.quiz.offer-pre' : 'j.quiz.offer-post'),
+    [
+      { label: t('j.quiz.da'), cls: 'correct', onClick: () => gotoScreen('quiz') },
+      { label: t('j.quiz.pozzhe') },
+    ]
+  );
+}
+
+/* post-тест предлагаем один раз, когда встретил 10+ security-событий */
+function maybeOfferPostQuiz() {
+  if (S.quiz.post || S.quiz.postOffered) return;
+  if (seenSecurityCount(S, CONTENT.events) < 10) return;
+  S.quiz.postOffered = true;
+  persist();
+  setTimeout(() => offerQuiz('post'), 800);
+}
+
 let currentEvent = null;
 let gameLives = 3;
 let hintUsed = false;   // подсказка использована в текущем вопросе
@@ -699,6 +878,7 @@ function startGame() {
   if (currentEvent) return;
   const pool = eventsForAudience(CONTENT.events, S.audience);
   currentEvent = pool[Math.floor(Math.random() * pool.length)];
+  if (recordSeenEvent(S, currentEvent)) { updateScenarioCounter(); persist(); } // пилот: счётчик «Сценарии: X из 15»
   gameTimeLeft = 25;
   gameLives = 3;
   hintUsed = false;
@@ -838,6 +1018,7 @@ function answerGame(idx, timeout = false) {
   renderBuffs();
   renderGameTools();
   persist();
+  maybeOfferPostQuiz(); // пилот: при 10+ встреченных security-событиях — предложить post-тест
 }
 
 
@@ -1148,6 +1329,7 @@ onLangChange(() => {
     renderGameHearts();
   }
   if (currentScreen === 'stats') renderStats();
+  else if (currentScreen === 'quiz') renderQuiz();
   else if (currentScreen === 'habits') renderHabits();
   else if (currentScreen === 'french') frenchUI.renderBrowse();
   else if (currentScreen === 'theory' && !lessonUI.active) renderTheory();
@@ -1156,6 +1338,7 @@ onLangChange(() => {
   else if (currentScreen === 'support') renderMoodChart(S, els('moodChart'));
   updateFrBadge();
   updateFrCard();
+  updateScenarioCounter();
   persist();
 });
 

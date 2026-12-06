@@ -8,7 +8,7 @@ import {
   lessonDone, markLessonDone, lessonUnlocked, lessonReward, applyLessonReward,
   wordMap, exerciseWordIds, validateFrContent
 } from '../src/core/fr.js';
-import { freshState, migrate } from '../src/core/store.js';
+import { freshState, migrate, SAVE_VERSION } from '../src/core/store.js';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const WORDS = JSON.parse(readFileSync(path.join(ROOT, 'content/fr/words.json'), 'utf8'));
@@ -147,9 +147,9 @@ test('reward: без ошибок +15 монет +1 KP, с ошибками +8 �
 
 /* ---- миграция: старый сейв получает state.fr ---- */
 
-test('migrate: v3 → v4 добавляет fr без потерь', () => {
+test('migrate: v3 добавляет fr без потерь (и seenEvents через цепочку до текущей версии)', () => {
   const s = migrate({ version: 3, coins: 7 });
-  assert.equal(s.version, 4);
+  assert.equal(s.version, SAVE_VERSION);
   assert.deepEqual(s.fr, { boxes: {}, lessons: {} });
   assert.equal(s.coins, 7);
   assert.ok(frState(s).boxes);

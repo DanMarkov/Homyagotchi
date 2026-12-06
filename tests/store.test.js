@@ -2,6 +2,17 @@ import { test } from 'node:test';
 import assert from 'node:assert';
 import { migrate, freshState, SAVE_VERSION, load, save, wipe, SAVE_KEY, BACKUP_KEY } from '../src/core/store.js';
 
+test('migrates v4 save to v5: seenEvents initialized, old data kept', () => {
+  const s = migrate({ version: 4, coins: 9, seenEvents: ['ev_sms_package'] });
+  assert.equal(s.version, SAVE_VERSION);
+  assert.ok(SAVE_VERSION >= 5);
+  assert.equal(s.coins, 9);
+  assert.deepEqual(s.seenEvents, ['ev_sms_package']);
+  assert.deepEqual(s.quiz, { pre: null, post: null, postOffered: false }); // v6 (модуль 3)
+  const s2 = migrate({ version: 4 });
+  assert.deepEqual(s2.seenEvents, []);
+});
+
 test('fresh state has version and defaults', () => {
   const s = freshState();
   assert.equal(s.version, SAVE_VERSION);
@@ -10,6 +21,7 @@ test('fresh state has version and defaults', () => {
   assert.equal(s.equipped.wall, 'wall_sky');
   assert.equal(s.satiety, 80);
   assert.deepEqual(s.fr, { boxes: {}, lessons: {} });
+  assert.deepEqual(s.seenEvents, []);
 });
 
 test('migrates v1 save (no version) to v3 with new fields', () => {
@@ -64,10 +76,10 @@ test('migrates v2 save: satiety init + wall_rose→wall_sky default + fr state (
   assert.ok(!s2.owned.includes('wall_sky'));
 });
 
-test('migrates v3 save to v4: fr boxes/lessons initialized, old data kept', () => {
+test('migrates v3 save: fr boxes/lessons initialized, old data kept', () => {
   const v3 = { version: 3, coins: 42, fr: { boxes: { w_bonjour: { box: 2, nextReview: 123 } }, lessons: { l1_salutations: { done: true, mistakes: 1, at: 5 } } } };
   const s = migrate(v3);
-  assert.equal(s.version, 4);
+  assert.equal(s.version, SAVE_VERSION);
   assert.equal(s.coins, 42);
   assert.deepEqual(s.fr.boxes.w_bonjour, { box: 2, nextReview: 123 });
   assert.equal(s.fr.lessons.l1_salutations.done, true);
