@@ -16,7 +16,11 @@ window.__CONTENT__ = {
         "school",
         "student",
         "worker"
-      ]
+      ],
+      "intro": {
+        "title": "ПОСЫЛКА ЗАДЕРЖАНА",
+        "tease": "SMS от «почты»: посылка задержана — оплатите доставку по ссылке…"
+      }
     },
     {
       "id": "ev_mama_new_number",
@@ -34,7 +38,11 @@ window.__CONTENT__ = {
         "school",
         "student",
         "worker"
-      ]
+      ],
+      "intro": {
+        "title": "МАМА С НОВОГО НОМЕРА",
+        "tease": "На новом номере пишет «мама»: «срочно переведи 5 000 ₽»…"
+      }
     },
     {
       "id": "ev_free_course_card",
@@ -51,7 +59,11 @@ window.__CONTENT__ = {
       "aud": [
         "school",
         "student"
-      ]
+      ],
+      "intro": {
+        "title": "БЕСПЛАТНЫЙ КУРС",
+        "tease": "«Python за 1 день» бесплатно — осталось 3 места, нужна карта…"
+      }
     },
     {
       "id": "ev_sms_code_friend",
@@ -69,7 +81,11 @@ window.__CONTENT__ = {
         "school",
         "student",
         "worker"
-      ]
+      ],
+      "intro": {
+        "title": "КОД ИЗ SMS ДЛЯ ДРУГА",
+        "tease": "Друг просит продиктовать код из SMS, чтобы зайти в его аккаунт…"
+      }
     },
     {
       "id": "ev_public_wifi",
@@ -86,7 +102,11 @@ window.__CONTENT__ = {
       "aud": [
         "student",
         "worker"
-      ]
+      ],
+      "intro": {
+        "title": "ЧУЖОЙ WI-FI",
+        "tease": "В кафе ловит «Cafe_Free_WiFi» — вход без пароля…"
+      }
     },
     {
       "id": "ev_procrastination",
@@ -208,7 +228,11 @@ window.__CONTENT__ = {
         "school",
         "student",
         "worker"
-      ]
+      ],
+      "intro": {
+        "title": "ВЗЛОМ СОЦСЕТИ",
+        "tease": "Друг пишет тебе в 2 часа ночи: «срочно переведи 1 000 ₽ на эту карту!»…"
+      }
     },
     {
       "id": "ev_fake_profile",
@@ -226,7 +250,11 @@ window.__CONTENT__ = {
         "school",
         "student",
         "worker"
-      ]
+      ],
+      "intro": {
+        "title": "НОВЫЙ «ДРУГ»",
+        "tease": "В заявках — «одноклассник» с пустым профилем и двумя фотографиями…"
+      }
     },
     {
       "id": "ev_new_number_msg",
@@ -244,7 +272,11 @@ window.__CONTENT__ = {
         "school",
         "student",
         "worker"
-      ]
+      ],
+      "intro": {
+        "title": "НЕЗНАКОМЫЙ НОМЕР",
+        "tease": "SMS с незнакомого номера: «вы выиграли приз — заберите по ссылке»…"
+      }
     },
     {
       "id": "ev_bank_sms_code",
@@ -262,7 +294,11 @@ window.__CONTENT__ = {
         "school",
         "student",
         "worker"
-      ]
+      ],
+      "intro": {
+        "title": "КОД ИЗ SMS ОТ «БАНКА»",
+        "tease": "В SMS просят код «для разблокировки счёта» — банк так не делает…"
+      }
     },
     {
       "id": "ev_delivery_link",
@@ -280,7 +316,11 @@ window.__CONTENT__ = {
         "school",
         "student",
         "worker"
-      ]
+      ],
+      "intro": {
+        "title": "ССЫЛКА НА ДОСТАВКУ",
+        "tease": "«Курьер не дозвонился» — отследите посылку по ссылке…"
+      }
     },
     {
       "id": "ev_free_iphone",
@@ -298,7 +338,11 @@ window.__CONTENT__ = {
         "school",
         "student",
         "worker"
-      ]
+      ],
+      "intro": {
+        "title": "БЕСПЛАТНЫЙ IPHONE",
+        "tease": "Розыгрыш: iPhone в подарок, «осталось 10 минут»…"
+      }
     },
     {
       "id": "ev_remote_access",
@@ -316,7 +360,11 @@ window.__CONTENT__ = {
         "school",
         "student",
         "worker"
-      ]
+      ],
+      "intro": {
+        "title": "УДАЛЁННЫЙ ДОСТУП",
+        "tease": "«Техподдержка» просит установить программу и показать экран…"
+      }
     },
     {
       "id": "ev_game_password",
@@ -334,7 +382,11 @@ window.__CONTENT__ = {
         "school",
         "student",
         "worker"
-      ]
+      ],
+      "intro": {
+        "title": "ПАРОЛЬ ОТ ИГРЫ",
+        "tease": "В игровом чате просят пароль «для обмена крутыми скинами»…"
+      }
     },
     {
       "id": "ev_geolocation",
@@ -352,7 +404,11 @@ window.__CONTENT__ = {
         "school",
         "student",
         "worker"
-      ]
+      ],
+      "intro": {
+        "title": "ДОСТУП К ГЕОЛОКАЦИИ",
+        "tease": "Приложение просит геолокацию «чтобы найти друзей рядом»…"
+      }
     },
     {
       "id": "ev_class_link",
@@ -370,7 +426,11 @@ window.__CONTENT__ = {
         "school",
         "student",
         "worker"
-      ]
+      ],
+      "intro": {
+        "title": "ССЫЛКА ИЗ КЛАСС-ЧАТА",
+        "tease": "В классном чате ссылка: «все фотки с линейки здесь!»…"
+      }
     }
   ],
   "habits": [

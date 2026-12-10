@@ -1,4 +1,4 @@
-import { t, tr } from '../i18n.js?v=45';
+import { t, tr } from '../i18n.js?v=46';
 export function todayStr() { return new Date().toDateString(); }
 
 export function gainXP(state, n) {
@@ -350,3 +350,19 @@ export function roundOver(hp) { return hp <= 0; }
 
 /* Счётчик итога серии (верных/всего, монеты) — для экрана «Серия окончена». */
 export function newRoundStats() { return { correct: 0, total: 0, coins: 0 }; }
+
+/* ============ SCENE INTRO (заставка «СТОП → СМОТРИ → ПРОВЕРЬ» перед сценарием-ловушкой) ============ */
+/* Fallback-вид интро по категории: соцсети / деньги / данные (по cat+id+q события). */
+export function introKindFor(ev) {
+  const s = ((ev && ev.cat) || '') + ' ' + ((ev && ev.id) || '') + ' ' + ((ev && ev.q) || '');
+  if (/friend|fake|profile|social|new_number|class|chat|msg|message/i.test(s)) return 'social';
+  if (/bank|card|money|prize|iphone|course|delivery|package|payment|coin|₽|password|game/i.test(s)) return 'money';
+  return 'data';
+}
+
+/* Интро события: явный intro {title, tease} из контента, иначе fallback по категории. */
+export function introForEvent(ev) {
+  if (ev && ev.intro && ev.intro.title && ev.intro.tease) return { title: ev.intro.title, tease: ev.intro.tease };
+  const kind = introKindFor(ev);
+  return { title: t('j.intro.fb.' + kind + '.title'), tease: t('j.intro.fb.' + kind + '.tease') };
+}

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>🐹 Хомягочи</title>
 <link href="https://fonts.googleapis.com/css2?family=Comfortaa:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="src/render/sprites.css?v=45">
+<link rel="stylesheet" href="src/render/sprites.css?v=46">
 <style>
   :root {
     --bg: #cfe9f9;
@@ -1158,10 +1158,24 @@
   .quiz-answers { display: flex; flex-direction: column; gap: 12px; }
   .quiz-answers .btn { min-height: 52px; }
   .recog-line { font-weight: 700; font-size: 1.05rem; overflow-wrap: break-word; }
+
+  /* ===== SCENE INTRO OVERLAY (анимации последовательностей — только GSAP, без CSS-переходов) ===== */
+  .intro-overlay { position: fixed; inset: 0; z-index: 80; background: rgba(8,14,24,.94); display: flex; align-items: center; justify-content: center; }
+  .intro-inner { text-align: center; max-width: 640px; padding: 24px; }
+  .intro-title { font-family: 'Press Start 2P', monospace; font-size: 1.6rem; color: #fff; text-shadow: 4px 4px 0 rgba(0,0,0,.45); margin-bottom: 16px; line-height: 1.5; overflow-wrap: break-word; }
+  .intro-tease { color: var(--yellow); font-size: 1.15rem; font-weight: 600; margin-bottom: 24px; line-height: 1.55; }
+  .intro-steps { display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap; margin-bottom: 24px; }
+  .intro-step b { display: inline-block; background: var(--card); color: var(--ink); border: 3px solid var(--ink); border-radius: 12px; box-shadow: 3px 3px 0 rgba(0,0,0,.4); padding: 10px 14px; font-family: 'Press Start 2P', monospace; font-size: .7rem; }
+  .intro-arrow { color: #fff; font-size: 1.3rem; font-weight: 800; }
+  .intro-bar { height: 14px; border: 3px solid #fff; border-radius: 8px; overflow: hidden; background: rgba(255,255,255,.12); }
+  .intro-bar-fill { height: 100%; width: 100%; background: var(--yellow); transform-origin: left center; }
   @media (max-width: 720px) {
     .quiz-msg { font-size: 1rem; padding: 14px; }
     .quiz-answers .btn { font-size: .8rem; min-height: 48px; }
     .recog-line { font-size: .95rem; }
+    .intro-title { font-size: 1.05rem; }
+    .intro-tease { font-size: 1rem; }
+    .intro-step b { font-size: .55rem; padding: 8px 10px; }
   }
   }
 
@@ -1706,6 +1720,22 @@
     </button>
   </nav>
 
+  <!-- ===== SCENE INTRO OVERLAY (заставка «СТОП → СМОТРИ → ПРОВЕРЬ», анимация — GSAP timeline в app.js) ===== -->
+  <div class="intro-overlay hidden" id="introOverlay">
+    <div class="intro-inner">
+      <div class="intro-title" id="introTitle"></div>
+      <div class="intro-tease" id="introTease"></div>
+      <div class="intro-steps" id="introSteps">
+        <span class="intro-step"><b data-i18n="h.intro.stop">🛑 СТОП</b></span>
+        <span class="intro-arrow">→</span>
+        <span class="intro-step"><b data-i18n="h.intro.look">👀 СМОТРИ</b></span>
+        <span class="intro-arrow">→</span>
+        <span class="intro-step"><b data-i18n="h.intro.check">🔍 ПРОВЕРЬ</b></span>
+      </div>
+      <div class="intro-bar"><div class="intro-bar-fill" id="introBarFill"></div></div>
+    </div>
+  </div>
+
   <!-- ===== MODAL ===== -->
   <div class="modal-bg hidden" id="modalBg">
     <div class="modal">
@@ -1716,12 +1746,13 @@
     </div>
   </div>
 
-  <script src="content/config.js?v=45"></script>
-  <script src="content/content.js?v=45"></script>
-  <script src="content/lessons.js?v=45"></script>
-  <script src="content/shop.js?v=45"></script>
-  <script src="content/fr/words.js?v=45"></script>
-  <script src="content/fr/units.js?v=45"></script>
-  <script type="module" src="src/ui/app.js?v=45"></script>
+  <script src="content/config.js?v=46"></script>
+  <script src="content/content.js?v=46"></script>
+  <script src="content/lessons.js?v=46"></script>
+  <script src="content/shop.js?v=46"></script>
+  <script src="content/fr/words.js?v=46"></script>
+  <script src="content/fr/units.js?v=46"></script>
+  <script src="vendor/gsap.min.js?v=46"></script>
+  <script type="module" src="src/ui/app.js?v=46"></script>
 </body>
 </html>
