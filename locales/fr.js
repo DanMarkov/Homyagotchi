@@ -747,5 +747,12 @@ export default {
  "c.content.events.ev_spot_friend_request.spot.areas.2.sub": "Dans les contacts depuis longtemps · chat familial",
  "c.content.events.ev_spot_friend_request.spot.areas.2.tip": "Ton papa — un contact connu du chat familial, tout est clean.",
  "j.spot.found": "🎯 Danger détecté : {label}",
- "j.spot.safe": "💡 Tout est clean ici : {tip}"
+ "j.spot.safe": "💡 Tout est clean ici : {tip}",
+ "j.result.win-title": "🛡️ HORI EST EN SÉCURITÉ !",
+ "j.result.you-did": "✅ Tu as choisi la bonne réponse : « {answer} »",
+ "j.result.how-avoid": "💡 Comment l’éviter : {tip}",
+ "j.result.reward-xp": "+{xp} KP",
+ "j.result.reward-coins": "+{coins} pièces",
+ "j.result.series": "Score de la série : {correct} sur {total}",
+ "h.poprobovat-esche": "🔄 Réessayer"
 };

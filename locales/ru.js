@@ -747,5 +747,12 @@ export default {
  "c.content.events.ev_spot_friend_request.spot.areas.2.sub": "В контактах давно · семейный чат",
  "c.content.events.ev_spot_friend_request.spot.areas.2.tip": "Твой папа — знакомый контакт из семейного чата, всё чисто.",
  "j.spot.found": "🎯 Опасность найдена: {label}",
- "j.spot.safe": "💡 Тут всё чисто: {tip}"
+ "j.spot.safe": "💡 Тут всё чисто: {tip}",
+ "j.result.win-title": "🛡️ ХОРИ В БЕЗОПАСНОСТИ!",
+ "j.result.you-did": "✅ Ты выбрал верный ответ: «{answer}»",
+ "j.result.how-avoid": "💡 Как избежать: {tip}",
+ "j.result.reward-xp": "+{xp} KP",
+ "j.result.reward-coins": "+{coins} монет",
+ "j.result.series": "В серии верно: {correct} из {total}",
+ "h.poprobovat-esche": "🔄 Попробовать ещё"
 };

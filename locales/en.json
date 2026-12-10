@@ -746,5 +746,12 @@
   "c.content.events.ev_spot_friend_request.spot.areas.2.sub": "In contacts for a long time · family chat",
   "c.content.events.ev_spot_friend_request.spot.areas.2.tip": "Your dad — a known contact from the family chat, all clear.",
   "j.spot.found": "🎯 Danger spotted: {label}",
-  "j.spot.safe": "💡 All clear here: {tip}"
+  "j.spot.safe": "💡 All clear here: {tip}",
+  "j.result.win-title": "🛡️ HORI IS SAFE!",
+  "j.result.you-did": "✅ You picked the right answer: “{answer}”",
+  "j.result.how-avoid": "💡 How to avoid it: {tip}",
+  "j.result.reward-xp": "+{xp} KP",
+  "j.result.reward-coins": "+{coins} coins",
+  "j.result.series": "Round score: {correct} of {total} correct",
+  "h.poprobovat-esche": "🔄 Try again"
 }
