@@ -916,6 +916,21 @@
       "id": "qz10",
       "scam": false,
       "text": "Папа: «Перевёл тебе 500 ₽ на карту, проверь поступление»."
+    },
+    {
+      "id": "qz_spot_chat",
+      "type": "spot",
+      "ref": "ev_spot_phishing_chat"
+    },
+    {
+      "id": "qz_spot_bank",
+      "type": "spot",
+      "ref": "ev_spot_fake_bank"
+    },
+    {
+      "id": "qz_spot_friend",
+      "type": "spot",
+      "ref": "ev_spot_friend_request"
     }
   ]
 }

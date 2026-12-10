@@ -1,11 +1,11 @@
-import { initI18n, t, tr, getLang, setLang, onLangChange, applyStatic, LANG_NAMES } from '../i18n.js?v=48';
-import { load, save, wipe } from '../core/store.js?v=48';
-import { tick, petState } from '../core/pet.js?v=48';
-import { gainXP, dayCheck, owns, buy, habitDone, toggleHabit, logMood, answerEvent, moodAvg, eventsForAudience, securityRank, petAlert, useItem, isWifiEvent, itemCount, wifiBuffActive, coldBuffLeft, activeBuffs, satietyTick, applyFood, isSecurityEvent, securityEvents, recordSeenEvent, seenSecurityCount, quizPct, quizModeFor, buildExportText, ROUND_HP, heartStates, roundOver, newRoundStats, introForEvent, isSpotEvent, spotAreas, spotKind, spotAnswer, resultInfo } from '../core/game.js?v=48';
-import { sfx } from './audio.js?v=48';
-import { renderMoodChart, ChatUI, setLastMoodEmoji } from './support.js?v=48';
-import { createSprite } from '../render/pixel-sprites.js?v=48';
-import { FrenchUI, initFrSpeech } from './french.js?v=48';
+import { initI18n, t, tr, getLang, setLang, onLangChange, applyStatic, LANG_NAMES } from '../i18n.js?v=49';
+import { load, save, wipe } from '../core/store.js?v=49';
+import { tick, petState } from '../core/pet.js?v=49';
+import { gainXP, dayCheck, owns, buy, habitDone, toggleHabit, logMood, answerEvent, moodAvg, eventsForAudience, securityRank, petAlert, useItem, isWifiEvent, itemCount, wifiBuffActive, coldBuffLeft, activeBuffs, satietyTick, applyFood, isSecurityEvent, securityEvents, recordSeenEvent, seenSecurityCount, quizPct, quizModeFor, quizItemType, quizSpotEvent, quizAnswerOk, quizBreakdown, quizTypePct, buildExportText, ROUND_HP, heartStates, roundOver, newRoundStats, introForEvent, isSpotEvent, spotAreas, spotKind, spotAnswer, resultInfo } from '../core/game.js?v=49';
+import { sfx } from './audio.js?v=49';
+import { renderMoodChart, ChatUI, setLastMoodEmoji } from './support.js?v=49';
+import { createSprite } from '../render/pixel-sprites.js?v=49';
+import { FrenchUI, initFrSpeech } from './french.js?v=49';
 
 initI18n();
 let CONTENT = tr(window.__CONTENT__, 'c.content');
@@ -571,6 +571,25 @@ function renderStats() {
       rl.textContent = t('j.stats.recog-net');
     }
   }
+  const rt = els('recogTypes'); // разбивка распознавания по типам вопросов квиза: «в тексте» vs «в сцене»
+  if (rt) {
+    const q2 = S.quiz || {};
+    const fmtP = (pp) => (pp === null || pp === undefined ? '—' : pp + '%');
+    const typeLabel = (ty) => t(ty === 'spot' ? 'j.stats.type-spot' : 'j.stats.type-text');
+    const lines = [];
+    if (q2.pre && q2.post) {
+      for (const ty of ['text', 'spot']) {
+        const a = quizTypePct(q2.pre, ty), b = quizTypePct(q2.post, ty);
+        if (a !== null || b !== null) lines.push(t('j.stats.recog-type-pp', { label: typeLabel(ty), pre: fmtP(a), post: fmtP(b) }));
+      }
+    } else if (q2.pre) {
+      for (const ty of ['text', 'spot']) {
+        const pp = quizTypePct(q2.pre, ty);
+        if (pp !== null) lines.push(t('j.stats.recog-type', { label: typeLabel(ty), pct: fmtP(pp) }));
+      }
+    }
+    rt.innerHTML = lines.map((l) => '<div>' + l + '</div>').join('');
+  }
   mountSprite('statsPet', 'hori_body', 3, hatNow());
 }
 
@@ -788,6 +807,38 @@ function renderQuiz() {
   if (quizRun.idx >= items.length) { finishQuiz(); return; }
   const q = items[quizRun.idx];
   const donePct = Math.round(quizRun.idx / items.length * 100);
+  if (quizItemType(q) === 'spot') { // spot-сцена внутри квиза: клик по опасной области = верный ответ ('danger')
+    const ev = quizSpotEvent(q, CONTENT.events);
+    if (!ev) { quizAnswer('safe'); return; } // нет сцены — пропускаем вопрос
+    box.innerHTML =
+      '<div class="quiz-progress">' + t('j.quiz.vopros', { i: quizRun.idx + 1, n: items.length }) + '</div>' +
+      '<div class="progress-bar" style="margin-bottom:16px"><div class="progress-fill" style="width:' + donePct + '%"></div></div>' +
+      '<div class="quiz-msg">' + t('j.quiz.spot-hint') + '</div>';
+    const scene = document.createElement('div');
+    scene.className = 'spot-scene kind-' + spotKind(ev);
+    const device = document.createElement('div');
+    device.className = 'spot-device';
+    spotAreas(ev).forEach((a, i) => {
+      const b = document.createElement('button');
+      b.className = 'spot-area';
+      b.dataset.idx = i;
+      const lab = document.createElement('span');
+      lab.className = 'sa-label';
+      lab.textContent = a.label;
+      b.appendChild(lab);
+      if (a.sub) {
+        const sub = document.createElement('span');
+        sub.className = 'sa-sub';
+        sub.textContent = a.sub;
+        b.appendChild(sub);
+      }
+      b.onclick = () => quizSpotClick(ev, i);
+      device.appendChild(b);
+    });
+    scene.appendChild(device);
+    box.appendChild(scene);
+    return;
+  }
   box.innerHTML =
     '<div class="quiz-progress">' + t('j.quiz.vopros', { i: quizRun.idx + 1, n: items.length }) + '</div>' +
     '<div class="progress-bar" style="margin-bottom:16px"><div class="progress-fill" style="width:' + donePct + '%"></div></div>' +
@@ -808,17 +859,36 @@ function quizAnswer(val) {
   renderQuiz();
 }
 
+/* клик по области spot-сцены внутри квиза: danger = верно, safe = неверно (в квизе без штрафов) */
+function quizSpotClick(ev, i) {
+  if (!quizRun) return;
+  const areas = spotAreas(ev);
+  const btns = $$('#quizBox .spot-area');
+  btns.forEach((b, j) => {
+    b.disabled = true;
+    if (j === i) b.classList.add(areas[j] && areas[j].danger ? 'danger-found' : 'safe-marked');
+  });
+  sfx.click();
+  setTimeout(() => quizAnswer(areas[i] && areas[i].danger ? 'danger' : 'safe'), 450); // пауза, чтобы увидеть отметку
+}
+
 function finishQuiz() {
   const items = quizItems();
   const mode = quizRun.mode;
   const pct = quizPct(quizRun.answers, items);
+  const br = quizBreakdown(quizRun.answers, items); // разбивка по типам: текст vs сцена
   quizRun = null;
-  S.quiz[mode] = { pct, at: Date.now() };
+  S.quiz[mode] = { pct, at: Date.now(), byType: { text: { c: br.text.c, t: br.text.t }, spot: { c: br.spot.c, t: br.spot.t } } };
   persist();
   const box = els('quizBox');
   if (!box) return;
+  const ts = quizTypePct(S.quiz[mode], 'text');
+  const sp = quizTypePct(S.quiz[mode], 'spot');
+  const typesLine = (ts !== null || sp !== null)
+    ? '<div class="recog-types" style="text-align:center;margin-bottom:14px">' + t('j.quiz.result-types', { text: ts === null ? '—' : ts, spot: sp === null ? '—' : sp }) + '</div>'
+    : '';
   box.innerHTML =
-    '<div class="lesson-feedback ok" style="margin-bottom:14px;text-align:center">' + t('j.quiz.result', { pct }) + '</div>' +
+    '<div class="lesson-feedback ok" style="margin-bottom:14px;text-align:center">' + t('j.quiz.result', { pct }) + '</div>' + typesLine +
     '<button class="btn btn-green btn-block" id="quizDone">' + t('j.quiz.ok') + '</button>';
   els('quizDone').onclick = () => { sfx.click(); gotoScreen('stats'); };
   if (mode === 'post') toast(t('j.quiz.result', { pct }));

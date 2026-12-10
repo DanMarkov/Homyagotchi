@@ -641,7 +641,7 @@ export default {
  "c.content.quiz.qz9.text": "Ссылка в чате: «Бесплатные монеты для игры! Акция 10 минут!»",
  "c.content.quiz.qz10.text": "Папа: «Перевёл тебе 500 ₽ на карту, проверь поступление».",
  "h.prover-sebya": "ПРОВЕРЬ СЕБЯ",
- "h.quiz-opisanie": "10 сообщений. Определи: где всё в порядке, а где — мошенничество.",
+ "h.quiz-opisanie": "13 заданий: 10 сообщений + 3 сцены. Определи: где всё в порядке, а где — мошенничество.",
  "h.poryadok": "✅ ПОРЯДОК",
  "h.podozritelno": "⚠️ ПОДОЗРИТЕЛЬНО",
  "h.raspoznavanie": "🛡️ РАСПОЗНАВАНИЕ МОШЕННИЧЕСТВА",
@@ -754,5 +754,11 @@ export default {
  "j.result.reward-xp": "+{xp} KP",
  "j.result.reward-coins": "+{coins} монет",
  "j.result.series": "В серии верно: {correct} из {total}",
- "h.poprobovat-esche": "🔄 Попробовать ещё"
+ "h.poprobovat-esche": "🔄 Попробовать ещё",
+ "j.quiz.spot-hint": "Найди опасность на экране — нажми на подозрительный элемент:",
+ "j.quiz.result-types": "Разбивка: 📄 текст {text}% · 🎯 сцена {spot}%",
+ "j.stats.type-text": "📄 Узнавание ловушки в тексте",
+ "j.stats.type-spot": "🎯 Поиск ловушки в сцене",
+ "j.stats.recog-type-pp": "{label}: {pre} → {post}",
+ "j.stats.recog-type": "{label}: {pct}"
 };

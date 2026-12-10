@@ -640,7 +640,7 @@
   "c.content.quiz.qz9.text": "Lien dans un chat : « Monnaie de jeu gratuite ! Promo 10 minutes ! ».",
   "c.content.quiz.qz10.text": "Papa : « Je t'ai envoyé 500 ₽ sur ta carte, vérifie ».",
   "h.prover-sebya": "TESTE-TOI",
-  "h.quiz-opisanie": "10 messages. Discerne : ce qui est normal et ce qui est une arnaque.",
+  "h.quiz-opisanie": "13 exercices : 10 messages + 3 scènes. Discerne : ce qui est normal et ce qui est une arnaque.",
   "h.poryadok": "✅ C'EST OK",
   "h.podozritelno": "⚠️ SUSPECT",
   "h.raspoznavanie": "🛡️ DÉTECTION DES ARNAQUES",
@@ -753,5 +753,11 @@
   "j.result.reward-xp": "+{xp} KP",
   "j.result.reward-coins": "+{coins} pièces",
   "j.result.series": "Score de la série : {correct} sur {total}",
-  "h.poprobovat-esche": "🔄 Réessayer"
+  "h.poprobovat-esche": "🔄 Réessayer",
+  "j.quiz.spot-hint": "Trouve le danger à l’écran — touche l’élément suspect :",
+  "j.quiz.result-types": "Détail : 📄 texte {text} % · 🎯 scène {spot} %",
+  "j.stats.type-text": "📄 Repérer la fraude dans un texte",
+  "j.stats.type-spot": "🎯 Trouver le danger dans la scène",
+  "j.stats.recog-type-pp": "{label} : {pre} → {post}",
+  "j.stats.recog-type": "{label} : {pct} %"
 }

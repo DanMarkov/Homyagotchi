@@ -78,16 +78,25 @@ test('МОДУЛЬ 2: миграция v4→v5 добавляет seenEvents', (
 });
 
 /* ===== МОДУЛЬ 3: pre/post-тест «Проверь себя» ===== */
-import { quizPct, quizModeFor } from '../src/core/game.js';
+import { quizPct, quizModeFor, quizItemType, quizSpotEvent, quizAnswerOk, quizBreakdown, quizTypePct } from '../src/core/game.js';
 
-test('МОДУЛЬ 3: в content.json отдельный массив quiz — 10 вопросов, 5 мошеннических, формат id/scam/text', () => {
+test('МОДУЛЬ 3: в content.json отдельный массив quiz — 10 текстовых + 3 spot-вопроса (сцена), формат id/scam/text или id/type/ref', () => {
   assert.ok(Array.isArray(CONTENT.quiz), 'quiz — отдельный массив верхнего уровня');
-  assert.equal(CONTENT.quiz.length, 10);
-  assert.equal(CONTENT.quiz.filter((q) => q.scam).length, 5, 'ровно 5 scam из 10');
-  for (const q of CONTENT.quiz) {
+  assert.equal(CONTENT.quiz.length, 13);
+  const textQ = CONTENT.quiz.filter((q) => !q.type || q.type === 'text');
+  const spotQ = CONTENT.quiz.filter((q) => q.type === 'spot');
+  assert.equal(textQ.length, 10);
+  assert.equal(textQ.filter((q) => q.scam).length, 5, 'ровно 5 scam из 10 текстовых');
+  for (const q of textQ) {
     assert.ok(q.id && q.id.startsWith('qz'), 'id: ' + q.id);
     assert.equal(typeof q.scam, 'boolean', q.id + ': scam boolean');
     assert.ok(typeof q.text === 'string' && q.text.length > 10, q.id + ': text');
+  }
+  const spotIds = new Set(CONTENT.events.filter((e) => e.type === 'spot').map((e) => e.id));
+  assert.equal(spotQ.length, 3, '3 spot-вопроса в квизе');
+  for (const q of spotQ) {
+    assert.ok(q.id && q.id.startsWith('qz'), 'id: ' + q.id);
+    assert.ok(spotIds.has(q.ref), q.id + ': ref ведёт на существующую spot-сцену (' + q.ref + ')');
   }
 });
 
@@ -97,14 +106,16 @@ test('МОДУЛЬ 3: content.js синхронизирован с content.json 
   assert.deepEqual(w.__CONTENT__.quiz, CONTENT.quiz);
 });
 
-test('МОДУЛЬ 3: quizPct — процент верных (ответ «scam» верен ⇔ q.scam)', () => {
+test('МОДУЛЬ 3: quizPct — процент верных (текст: «scam»⇔q.scam; spot: «danger» за клик по опасной области)', () => {
   const items = CONTENT.quiz;
-  const allRight = items.map((q) => (q.scam ? 'scam' : 'ok'));
+  const right = (q) => (q.type === 'spot' ? 'danger' : (q.scam ? 'scam' : 'ok'));
+  const wrong = (q) => (q.type === 'spot' ? 'safe' : (q.scam ? 'ok' : 'scam'));
+  const allRight = items.map(right);
   assert.equal(quizPct(allRight, items), 100);
-  const allWrong = items.map((q) => (q.scam ? 'ok' : 'scam'));
+  const allWrong = items.map(wrong);
   assert.equal(quizPct(allWrong, items), 0);
-  const mixed = items.map((q, i) => (i < 6 ? (q.scam ? 'scam' : 'ok') : (q.scam ? 'ok' : 'scam')));
-  assert.equal(quizPct(mixed, items), 60, '6 из 10 верно = 60%');
+  const mixed = items.map((q, i) => (i < 6 ? right(q) : wrong(q)));
+  assert.equal(quizPct(mixed, items), Math.round(6 / items.length * 100), '6 из ' + items.length + ' верно');
   assert.equal(quizPct([], []), 0, 'пустой тест = 0');
 });
 
@@ -175,4 +186,115 @@ test('МОДУЛЬ 4: buildExportText — только pre пройден (post 
   const txt = buildExportText(s, CONTENT.events);
   assert.ok(txt.includes('40%'));
   assert.ok(!txt.includes('→'), 'pre→post стрелки нет, пока post не пройден');
+});
+
+/* ===== SPOT-QUIZ-STATS: spot-сцены внутри pre/post-квиза + разбивка в статистике ===== */
+
+test('spot-quiz: quizItemType/quizSpotEvent/quizAnswerOk — текст vs spot', () => {
+  const spotQ = CONTENT.quiz.find((q) => q.type === 'spot');
+  const textQ = CONTENT.quiz.find((q) => !q.type);
+  assert.equal(quizItemType(spotQ), 'spot');
+  assert.equal(quizItemType(textQ), 'text');
+  const ev = quizSpotEvent(spotQ, CONTENT.events);
+  assert.ok(ev && ev.type === 'spot' && ev.id === spotQ.ref, 'spot-вопрос резолвится в событие сцены');
+  assert.equal(quizSpotEvent(textQ, CONTENT.events), null);
+  assert.equal(quizAnswerOk(spotQ, 'danger'), true);
+  assert.equal(quizAnswerOk(spotQ, 'safe'), false);
+  assert.equal(quizAnswerOk({ scam: true }, 'scam'), true);
+  assert.equal(quizAnswerOk({ scam: true }, 'ok'), false);
+});
+
+test('spot-quiz: quizBreakdown — разбивка ответов «текст vs сцена»', () => {
+  const items = CONTENT.quiz; // 10 text + 3 spot
+  const answers = items.map((q) => (q.type === 'spot' ? 'danger' : (q.scam ? 'scam' : 'ok'))); // все верно
+  const br = quizBreakdown(answers, items);
+  assert.deepEqual(br.text, { c: 10, t: 10, pct: 100 });
+  assert.deepEqual(br.spot, { c: 3, t: 3, pct: 100 });
+  assert.equal(br.all.pct, 100);
+  const half = items.map((q, i) => (i % 2 === 0 ? (q.type === 'spot' ? 'danger' : (q.scam ? 'scam' : 'ok')) : (q.type === 'spot' ? 'safe' : (q.scam ? 'ok' : 'scam'))));
+  const br2 = quizBreakdown(half, items);
+  assert.equal(br2.text.t, 10);
+  assert.equal(br2.spot.t, 3);
+  assert.equal(br2.spot.c + br2.text.c, br2.all.c);
+  assert.equal(quizBreakdown([], []).spot.pct, null, 'нет spot-вопросов → pct null');
+});
+
+test('spot-quiz: quizTypePct из сохранённого результата { byType }', () => {
+  const r = { pct: 77, at: 1, byType: { text: { c: 8, t: 10 }, spot: { c: 2, t: 3 } } };
+  assert.equal(quizTypePct(r, 'text'), 80);
+  assert.equal(quizTypePct(r, 'spot'), 67);
+  assert.equal(quizTypePct({ pct: 40, at: 1 }, 'spot'), null, 'старый формат без byType → null');
+  assert.equal(quizTypePct(r, 'nope'), null);
+});
+
+test('spot-quiz: миграция v7→v8 добавляет quiz.pre/post.byType (старый {pct,at} → text 10 вопросов, spot 0)', () => {
+  const s = migrate({ version: 7, coins: 5, quiz: { pre: { pct: 40, at: 123 }, post: null, postOffered: true } });
+  assert.equal(s.version, SAVE_VERSION);
+  assert.ok(SAVE_VERSION >= 8);
+  assert.equal(s.quiz.pre.pct, 40, 'pct сохранён');
+  assert.equal(s.quiz.pre.at, 123, 'at сохранён');
+  assert.deepEqual(s.quiz.pre.byType, { text: { c: 4, t: 10 }, spot: { c: 0, t: 0 } });
+  assert.equal(s.quiz.post, null);
+  assert.equal(s.quiz.postOffered, true);
+  assert.equal(s.coins, 5, 'прочие поля не тронуты');
+  // новый формат с byType не перезаписывается
+  const s2 = migrate({ version: 7, quiz: { pre: { pct: 62, at: 9, byType: { text: { c: 8, t: 10 }, spot: { c: 2, t: 3 } } }, post: null, postOffered: false } });
+  assert.deepEqual(s2.quiz.pre.byType, { text: { c: 8, t: 10 }, spot: { c: 2, t: 3 } });
+});
+
+test('spot-quiz: buildExportText включает разбивку по типам (текст/сцена) при наличии byType', () => {
+  const st = {
+    pilotCode: 'BGU2027', streak: 3, lvl: 2, stats: { correct: 9, total: 10 },
+    seenEvents: [],
+    quiz: {
+      pre: { pct: 40, at: 1, byType: { text: { c: 4, t: 10 }, spot: { c: 0, t: 3 } } },
+      post: { pct: 77, at: 2, byType: { text: { c: 8, t: 10 }, spot: { c: 2, t: 3 } } },
+      postOffered: true,
+    },
+  };
+  const txt = buildExportText(st, CONTENT.events, 0);
+  assert.ok(txt.includes('BGU2027'), 'код пилота в выгрузке');
+  const ru = JSON.parse(readFileSync(path.join(ROOT, 'locales/ru.json'), 'utf8'));
+  assert.ok(txt.includes(ru['j.stats.type-text'].replace('📄 ', '').split(' ')[0]) || txt.includes('текст'), 'есть строка «текст»');
+  assert.ok(txt.includes('40%') && txt.includes('77%'), 'overall pre→post в выгрузке');
+  assert.ok(txt.includes('80%') && txt.includes('67%'), 'разбивка text 80% / spot 67% в выгрузке');
+  // старый формат (без byType) — без падений, только overall
+  const txtOld = buildExportText({ ...st, quiz: { pre: { pct: 40, at: 1 }, post: { pct: 60, at: 2 }, postOffered: true } }, CONTENT.events, 0);
+  assert.ok(txtOld.includes('40') && txtOld.includes('60'), 'старый формат: overall есть');
+});
+
+test('spot-quiz: UI — квиз рендерит spot-сцены, finishQuiz пишет byType, stats показывает recogTypes', () => {
+  const app = readFileSync(path.join(ROOT, 'src/ui/app.js'), 'utf8');
+  const rq = app.slice(app.indexOf('function renderQuiz'), app.indexOf('function quizAnswer'));
+  assert.ok(rq.includes("quizItemType(q) === 'spot'"), 'renderQuiz: ветка spot-вопроса');
+  assert.ok(rq.includes('quizSpotEvent(q, CONTENT.events)'), 'renderQuiz: резолв ref → событие сцены');
+  assert.ok(rq.includes('spot-scene'), 'renderQuiz: рендерит сцену (те же классы, что в игре)');
+  assert.ok(app.includes('function quizSpotClick'), 'quizSpotClick: клик по области в квизе');
+  const fq = app.slice(app.indexOf('function finishQuiz'), app.indexOf('function openModal'));
+  assert.ok(fq.includes('quizBreakdown(quizRun.answers, items)'), 'finishQuiz: разбивка ответов');
+  assert.ok(fq.includes('byType: { text: { c: br.text.c, t: br.text.t }, spot: { c: br.spot.c, t: br.spot.t } }'), 'finishQuiz: пишет byType в quiz[mode]');
+  assert.ok(fq.includes("t('j.quiz.result-types'"), 'finishQuiz: разбивка на экране результата');
+  const rs = app.slice(app.indexOf('function renderStats'), app.indexOf('function renderHabits'));
+  assert.ok(rs.includes("els('recogTypes')"), 'renderStats: заполняет #recogTypes');
+  assert.ok(rs.includes("t('j.stats.recog-type-pp'"), 'renderStats: pre→post по типам');
+  assert.ok(rs.includes("t('j.stats.recog-type'"), 'renderStats: одиночный результат по типам');
+  const html = readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  assert.ok(html.includes('id="recogTypes"'), 'index.html: #recogTypes в статистике');
+  assert.ok(html.includes('.recog-types'), 'index.html: CSS .recog-types');
+});
+
+test('spot-quiz: локали — новые ключи во всех языках, плейсхолдеры совпадают, RU-текст на месте', () => {
+  const keys = ['j.quiz.spot-hint', 'j.quiz.result-types', 'j.stats.type-text', 'j.stats.type-spot', 'j.stats.recog-type-pp', 'j.stats.recog-type'];
+  const ph = (x) => (String(x).match(/\{[a-zA-Z0-9_]+\}/g) || []).sort().join(',');
+  const ru = JSON.parse(readFileSync(path.join(ROOT, 'locales/ru.json'), 'utf8'));
+  assert.ok(ru['j.stats.type-text'].includes('тексте'), 'RU: «узнавание ловушки в тексте»');
+  assert.ok(ru['j.stats.type-spot'].includes('сцене'), 'RU: «поиск ловушки в сцене»');
+  assert.ok(ru['h.quiz-opisanie'].includes('13'), 'описание квиза: 13 заданий');
+  for (const l of ['en', 'fr']) {
+    const d = JSON.parse(readFileSync(path.join(ROOT, 'locales', l + '.json'), 'utf8'));
+    for (const k of keys.concat(['h.quiz-opisanie'])) {
+      assert.ok(k in d && String(d[k]).trim(), l + ': ' + k);
+      assert.equal(ph(d[k]), ph(ru[k]), k + ' плейсхолдеры (' + l + ')');
+    }
+  }
 });

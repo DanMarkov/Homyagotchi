@@ -114,3 +114,13 @@ test('save writes main + backup; load falls back to backup when main is corrupt'
     delete global.localStorage;
   }
 });
+
+test('migrates v7 save to v8: quiz results get byType breakdown, old {pct,at} preserved', () => {
+  const s = migrate({ version: 7, quiz: { pre: { pct: 70, at: 42 }, post: null, postOffered: false } });
+  assert.equal(s.version, SAVE_VERSION);
+  assert.ok(SAVE_VERSION >= 8);
+  assert.equal(s.quiz.pre.pct, 70);
+  assert.equal(s.quiz.pre.at, 42);
+  assert.deepEqual(s.quiz.pre.byType, { text: { c: 7, t: 10 }, spot: { c: 0, t: 0 } });
+  assert.equal(s.quiz.post, null);
+});

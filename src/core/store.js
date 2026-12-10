@@ -1,5 +1,5 @@
 const SAVE_KEY = 'khomyagochi_pixel';
-const SAVE_VERSION = 7;
+const SAVE_VERSION = 8;
 
 const DEFAULT_STATE = () => ({
   version: SAVE_VERSION,
@@ -22,7 +22,7 @@ const DEFAULT_STATE = () => ({
   stats: { correct: 0, total: 0 },
   fr: { boxes: {}, lessons: {} }, // модуль «Французский»: SRS-боксы и пройденные уроки
   seenEvents: [], // пилот: id встреченных security-событий (счётчик «Сценарии: X из 15»)
-  quiz: { pre: null, post: null, postOffered: false }, // пилот: pre/post-тест «Проверь себя», результат { pct, at }
+  quiz: { pre: null, post: null, postOffered: false }, // пилот: pre/post-тест «Проверь себя», результат { pct, at, byType: { text: {c,t}, spot: {c,t} } }
   pilotCode: '' // пилот: код участника (напр. BGU2027) — в начале выгрузки результатов
 });
 
@@ -68,6 +68,22 @@ const MIGRATIONS = {
   6: (s) => {
     s.version = 7;
     if (typeof s.pilotCode !== 'string') s.pilotCode = '';
+    return s;
+  },
+  7: (s) => {
+    s.version = 8;
+    // квиз: добавляем разбивку по типам вопросов (текст vs spot-сцена); старый формат { pct, at } — 10 текстовых вопросов, spot ещё не было
+    const fixResult = (r) => {
+      if (!r || typeof r !== 'object') return r;
+      if (!r.byType || typeof r.byType !== 'object') {
+        r.byType = { text: { c: Math.round((r.pct || 0) / 100 * 10), t: 10 }, spot: { c: 0, t: 0 } };
+      }
+      return r;
+    };
+    if (s.quiz && typeof s.quiz === 'object') {
+      s.quiz.pre = fixResult(s.quiz.pre);
+      s.quiz.post = fixResult(s.quiz.post);
+    }
     return s;
   }
 };

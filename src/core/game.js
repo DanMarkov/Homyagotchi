@@ -1,4 +1,4 @@
-import { t, tr } from '../i18n.js?v=48';
+import { t, tr } from '../i18n.js?v=49';
 export function todayStr() { return new Date().toDateString(); }
 
 export function gainXP(state, n) {
@@ -289,14 +289,46 @@ export function seenSecurityCount(state, events) {
 /* ============ PILOT: pre/post-тест «Проверь себя» ============ */
 
 /* Процент верных: ответ верен, если игрок назвал «подозрительно» ровно мошенническое сообщение. */
+export function quizItemType(q) { return q && q.type === 'spot' ? 'spot' : 'text'; }
+
+/* spot-вопрос квиза ссылается на событие сцены по полю ref */
+export function quizSpotEvent(q, events) {
+  if (!q || q.type !== 'spot') return null;
+  return (events || []).find((e) => e.id === q.ref) || null;
+}
+
+/* верен ли ответ на вопрос: текстовый — (a==='scam')===q.scam; spot — a==='danger' (клик по опасной области) */
+export function quizAnswerOk(q, a) {
+  if (quizItemType(q) === 'spot') return a === 'danger';
+  return (a === 'scam') === !!q.scam;
+}
+
 export function quizPct(answers, items) {
   if (!items || !items.length) return 0;
   let ok = 0;
   items.forEach((q, i) => {
-    const a = answers[i];
-    if ((a === 'scam') === !!q.scam) ok++;
+    if (quizAnswerOk(q, answers[i])) ok++;
   });
   return Math.round(ok / items.length * 100);
+}
+
+/* разбивка результатов квиза по типам вопросов: текст vs сцена (spot) */
+export function quizBreakdown(answers, items) {
+  const by = { text: { c: 0, t: 0, pct: null }, spot: { c: 0, t: 0, pct: null } };
+  (items || []).forEach((q, i) => {
+    const ty = quizItemType(q);
+    by[ty].t++;
+    if (quizAnswerOk(q, answers ? answers[i] : undefined)) by[ty].c++;
+  });
+  for (const k of ['text', 'spot']) by[k].pct = by[k].t ? Math.round(by[k].c / by[k].t * 100) : null;
+  by.all = { c: by.text.c + by.spot.c, t: by.text.t + by.spot.t, pct: quizPct(answers, items) };
+  return by;
+}
+
+/* процент по сохранённому результату квиза: result.byType[type] = { c, t } */
+export function quizTypePct(result, type) {
+  const e = result && result.byType && result.byType[type];
+  return e && e.t ? Math.round(e.c / e.t * 100) : null;
 }
 
 /* Какой тест проходить: pre, пока он не пройден; post — пока он не пройден; иначе null (оба пройдены). */
@@ -319,11 +351,22 @@ export function buildExportText(state, events, now = Date.now()) {
   lines.push(t('j.export.date', { d: dd + '.' + mm + '.' + d.getFullYear() }));
   lines.push(t('j.export.scenarii', { x: seenSecurityCount(state, events), n: securityEvents(events).length }));
   const q = state.quiz || {};
+  const fmtPct = (p) => (p === null || p === undefined ? '—' : p + '%');
   if (q.pre && q.post) {
     const dl = q.post.pct - q.pre.pct;
     lines.push(t('j.stats.recog-pp', { pre: q.pre.pct, post: q.post.pct, delta: (dl >= 0 ? '+' : '') + dl }));
+    for (const ty of ['text', 'spot']) { // разбивка: узнавание в тексте vs поиск в сцене
+      const a = quizTypePct(q.pre, ty), b = quizTypePct(q.post, ty);
+      if (a !== null || b !== null) {
+        lines.push(t('j.stats.recog-type-pp', { label: t(ty === 'spot' ? 'j.stats.type-spot' : 'j.stats.type-text'), pre: fmtPct(a), post: fmtPct(b) }));
+      }
+    }
   } else if (q.pre) {
     lines.push(t('j.stats.recog-pre', { pre: q.pre.pct }));
+    for (const ty of ['text', 'spot']) {
+      const p = quizTypePct(q.pre, ty);
+      if (p !== null) lines.push(t('j.stats.recog-type', { label: t(ty === 'spot' ? 'j.stats.type-spot' : 'j.stats.type-text'), pct: fmtPct(p) }));
+    }
   } else {
     lines.push(t('j.stats.recog-net'));
   }
