@@ -1,11 +1,11 @@
-import { initI18n, t, tr, getLang, setLang, onLangChange, applyStatic, LANG_NAMES } from '../i18n.js?v=45';
-import { load, save, wipe } from '../core/store.js?v=45';
-import { tick, petState } from '../core/pet.js?v=45';
-import { gainXP, dayCheck, owns, buy, habitDone, toggleHabit, logMood, answerEvent, moodAvg, eventsForAudience, securityRank, petAlert, useItem, isWifiEvent, itemCount, wifiBuffActive, coldBuffLeft, activeBuffs, satietyTick, applyFood, isSecurityEvent, securityEvents, recordSeenEvent, seenSecurityCount, quizPct, quizModeFor, buildExportText, ROUND_HP, heartStates, roundOver, newRoundStats } from '../core/game.js?v=45';
-import { sfx } from './audio.js?v=45';
-import { renderMoodChart, ChatUI, setLastMoodEmoji } from './support.js?v=45';
-import { createSprite } from '../render/pixel-sprites.js?v=45';
-import { FrenchUI, initFrSpeech } from './french.js?v=45';
+import { initI18n, t, tr, getLang, setLang, onLangChange, applyStatic, LANG_NAMES } from '../i18n.js?v=46';
+import { load, save, wipe } from '../core/store.js?v=46';
+import { tick, petState } from '../core/pet.js?v=46';
+import { gainXP, dayCheck, owns, buy, habitDone, toggleHabit, logMood, answerEvent, moodAvg, eventsForAudience, securityRank, petAlert, useItem, isWifiEvent, itemCount, wifiBuffActive, coldBuffLeft, activeBuffs, satietyTick, applyFood, isSecurityEvent, securityEvents, recordSeenEvent, seenSecurityCount, quizPct, quizModeFor, buildExportText, ROUND_HP, heartStates, roundOver, newRoundStats, introForEvent } from '../core/game.js?v=46';
+import { sfx } from './audio.js?v=46';
+import { renderMoodChart, ChatUI, setLastMoodEmoji } from './support.js?v=46';
+import { createSprite } from '../render/pixel-sprites.js?v=46';
+import { FrenchUI, initFrSpeech } from './french.js?v=46';
 
 initI18n();
 let CONTENT = tr(window.__CONTENT__, 'c.content');
@@ -878,6 +878,39 @@ function resetGameHp() {
   gameOver = false;
   roundStats = newRoundStats();
 }
+
+/* ============ SCENE INTRO: драматическая заставка 1.5–2с перед сценарием-ловушкой ============
+   Вся последовательность — один gsap.timeline() (тайминги в одном месте, без CSS-переходов):
+   заголовок со scale 0.8 (back.out), шаги «СТОП → СМОТРИ → ПРОВЕРЬ» каскадом (stagger 0.15),
+   таймер-полоска scaleX за 1.5s linear. Клик по оверлею — пропустить. */
+let introTl = null;
+function playIntro(ev, done) {
+  const overlay = els('introOverlay');
+  if (!overlay) { done(); return; }
+  const intro = introForEvent(ev);
+  els('introTitle').textContent = intro.title;
+  els('introTease').textContent = intro.tease;
+  overlay.classList.remove('hidden');
+  let finished = false;
+  const finish = () => {
+    if (finished) return;
+    finished = true;
+    if (introTl) { introTl.kill(); introTl = null; }
+    overlay.classList.add('hidden');
+    overlay.onclick = null;
+    done();
+  };
+  const g = window.gsap; // vendored vendor/gsap.min.js (без CDN)
+  if (!g) { finish(); return; }
+  const steps = $$('#introSteps .intro-step');
+  introTl = g.timeline({ onComplete: finish });
+  introTl
+    .fromTo('#introTitle', { scale: 0.8, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.5, ease: 'back.out(1.7)' })
+    .fromTo('#introTease', { opacity: 0, y: 12 }, { opacity: 1, y: 0, duration: 0.4, ease: 'power2.out' }, '-=0.25')
+    .fromTo(steps, { scale: 0.5, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.35, ease: 'back.out(1.7)', stagger: 0.15 }, '-=0.15')
+    .fromTo('#introBarFill', { scaleX: 0 }, { scaleX: 1, duration: 1.5, ease: 'linear' }, 0);
+  overlay.onclick = () => { if (introTl) introTl.progress(1); }; // клик — сразу к вопросу
+}
 let hintUsed = false;   // подсказка использована в текущем вопросе
 let coldApplied = false; // «Холодный разум» дал +10 сек этому вопросу
 let netSuspect = false;  // текущий вопрос — «подозрительная сеть» (бафф Wi-Fi)
@@ -887,7 +920,14 @@ function startGame() {
   if (gameHp <= 0) resetGameHp(); // старт НОВОЙ серии (внутри серии gameHp > 0, тут не сбрасываем)
   const pool = eventsForAudience(CONTENT.events, S.audience);
   currentEvent = pool[Math.floor(Math.random() * pool.length)];
-  if (recordSeenEvent(S, currentEvent)) { updateScenarioCounter(); persist(); } // пилот: счётчик «Сценарии: X из 15»
+  if (recordSeenEvent(S, currentEvent)) { updateScenarioCounter(); persist(); }
+  if (isSecurityEvent(currentEvent)) playIntro(currentEvent, showCurrentEvent); // заставка «СТОП → СМОТРИ → ПРОВЕРЬ» перед сценарием-ловушкой
+  else showCurrentEvent();
+}
+
+/* Показ вопроса текущего события. Таймер запускается здесь (после интро), а не во время заставки. */
+function showCurrentEvent() {
+  if (!currentEvent) return; // пилот: счётчик «Сценарии: X из 15»
   gameTimeLeft = 25;
   hintUsed = false;
   coldApplied = coldBuffLeft(S) > 0;
@@ -1353,6 +1393,12 @@ onLangChange(() => {
     });
     syncNetTag();
     renderGameHearts();
+    const io = els('introOverlay');
+    if (io && !io.classList.contains('hidden')) { // интро виден — перелокализуем заголовок/тизер
+      const i2 = introForEvent(currentEvent);
+      els('introTitle').textContent = i2.title;
+      els('introTease').textContent = i2.tease;
+    }
   }
   if (currentScreen === 'stats') renderStats();
   else if (currentScreen === 'quiz') renderQuiz();
