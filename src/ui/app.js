@@ -1,11 +1,11 @@
-import { initI18n, t, tr, getLang, setLang, onLangChange, applyStatic, LANG_NAMES } from '../i18n.js?v=47';
-import { load, save, wipe } from '../core/store.js?v=47';
-import { tick, petState } from '../core/pet.js?v=47';
-import { gainXP, dayCheck, owns, buy, habitDone, toggleHabit, logMood, answerEvent, moodAvg, eventsForAudience, securityRank, petAlert, useItem, isWifiEvent, itemCount, wifiBuffActive, coldBuffLeft, activeBuffs, satietyTick, applyFood, isSecurityEvent, securityEvents, recordSeenEvent, seenSecurityCount, quizPct, quizModeFor, buildExportText, ROUND_HP, heartStates, roundOver, newRoundStats, introForEvent, isSpotEvent, spotAreas, spotKind, spotAnswer } from '../core/game.js?v=47';
-import { sfx } from './audio.js?v=47';
-import { renderMoodChart, ChatUI, setLastMoodEmoji } from './support.js?v=47';
-import { createSprite } from '../render/pixel-sprites.js?v=47';
-import { FrenchUI, initFrSpeech } from './french.js?v=47';
+import { initI18n, t, tr, getLang, setLang, onLangChange, applyStatic, LANG_NAMES } from '../i18n.js?v=48';
+import { load, save, wipe } from '../core/store.js?v=48';
+import { tick, petState } from '../core/pet.js?v=48';
+import { gainXP, dayCheck, owns, buy, habitDone, toggleHabit, logMood, answerEvent, moodAvg, eventsForAudience, securityRank, petAlert, useItem, isWifiEvent, itemCount, wifiBuffActive, coldBuffLeft, activeBuffs, satietyTick, applyFood, isSecurityEvent, securityEvents, recordSeenEvent, seenSecurityCount, quizPct, quizModeFor, buildExportText, ROUND_HP, heartStates, roundOver, newRoundStats, introForEvent, isSpotEvent, spotAreas, spotKind, spotAnswer, resultInfo } from '../core/game.js?v=48';
+import { sfx } from './audio.js?v=48';
+import { renderMoodChart, ChatUI, setLastMoodEmoji } from './support.js?v=48';
+import { createSprite } from '../render/pixel-sprites.js?v=48';
+import { FrenchUI, initFrSpeech } from './french.js?v=48';
 
 initI18n();
 let CONTENT = tr(window.__CONTENT__, 'c.content');
@@ -1052,8 +1052,76 @@ function spotClick(i) {
     renderGameTools();
     persist();
     maybeOfferPostQuiz();
+    showResult('win', { area }); // экран победы для spot-сцены
   }
 }
+
+/* ============ RESULT OVERLAY: финальный экран победы/поражения после каждого сценария (работает и для spot) ============ */
+let resultKind = null;   // 'win' | 'lose'
+let resultOpts = null;   // { timeout, area }
+function showResult(kind, opts = {}) {
+  const ov = els('resultOverlay');
+  if (!ov || !currentEvent) return;
+  resultKind = kind;
+  resultOpts = opts;
+  const info = resultInfo(S, currentEvent, kind);
+  const win = info.win;
+  ov.classList.toggle('win', win);
+  ov.classList.toggle('lose', !win);
+  ov.classList.remove('hidden');
+  els('resultTitle').textContent = t(info.titleKey);
+  const petBox = els('resultPet');
+  petBox.classList.toggle('happy', win);
+  petBox.classList.toggle('sad', !win);
+  mountSprite('resultPet', 'hori_desk', 3, hatNow()); // довольный/грустный Хори (пиксель-эмоция CSS-классами happy/sad)
+  const what = els('resultWhat');
+  if (win) {
+    if (isSpotEvent(currentEvent) && opts.area) {
+      what.innerHTML = '<b>' + t('j.spot.found', { label: opts.area.label }) + '</b><br>' + opts.area.tip;
+    } else {
+      what.innerHTML = t('j.result.you-did', { answer: currentEvent.a[currentEvent.ok] }) + '<br>' + currentEvent.tip;
+    }
+  } else {
+    const head = opts.timeout ? t('j.app.vremya-vyshlo-otvet-zaschitan-2') : t('j.app.mimo-minus-serdechko-2');
+    what.innerHTML = head + '<br>' + t('j.result.how-avoid', { tip: currentEvent.tip });
+  }
+  const rw = els('resultRewards');
+  rw.innerHTML = '';
+  if (win && info.rewards) { // начисление XP/монет с маленькой анимацией (CSS chipPop)
+    const mk = (cls, icon, text, delay) => {
+      const c = document.createElement('span');
+      c.className = 'result-chip ' + cls;
+      c.style.animationDelay = delay + 'ms';
+      if (icon) { const ic = createSprite(icon, 3); if (ic) c.appendChild(ic); }
+      const s = document.createElement('b');
+      s.textContent = text;
+      c.appendChild(s);
+      rw.appendChild(c);
+    };
+    mk('coin', 'coin', t('j.result.reward-coins', { coins: info.rewards.coins }), 150);
+    mk('xp', null, t('j.result.reward-xp', { xp: info.rewards.xp }), 380);
+  }
+  els('resultStreak').textContent = t('j.game.streak-log', { n: info.streak }) + ' · ' + t('j.result.series', { correct: roundStats.correct, total: roundStats.total });
+  const bb = els('resultBtns');
+  bb.innerHTML = '';
+  const mkBtn = (label, cls, fn) => {
+    const b = document.createElement('button');
+    b.className = 'btn btn-block ' + cls;
+    b.textContent = label;
+    b.onclick = fn;
+    bb.appendChild(b);
+  };
+  if (win) mkBtn(t('h.sleduyuschee-zadanie'), 'btn-green', resultNext);
+  else if (gameOver) mkBtn(t('h.nachat-zanovo'), 'btn-green', resultRestart); // серия окончена — начать заново
+  else mkBtn(t('h.poprobovat-esche'), 'btn-blue', resultRetry);              // мягкое поражение — тот же сценарий ещё раз
+}
+function hideResult() {
+  const ov = els('resultOverlay');
+  if (ov) ov.classList.add('hidden');
+}
+function resultNext() { hideResult(); currentEvent = null; persist(); startGame(); }
+function resultRetry() { hideResult(); els('gameFeedback').innerHTML = ''; showCurrentEvent(); } // повтор того же сценария, без нового штрафа
+function resultRestart() { hideResult(); currentEvent = null; resetGameHp(); persist(); startGame(); }
 
 function renderGameHearts(animateLost = false) {
   const gh = els('gameHearts');
@@ -1165,6 +1233,7 @@ function answerGame(idx, timeout = false) {
   renderGameTools();
   persist();
   maybeOfferPostQuiz(); // пилот: при 10+ встреченных security-событиях — предложить post-тест
+  showResult(ok ? 'win' : 'lose', { timeout }); // финальный экран победы/поражения (классический сценарий)
 }
 
 
@@ -1489,6 +1558,8 @@ onLangChange(() => {
       els('introTitle').textContent = i2.title;
       els('introTease').textContent = i2.tease;
     }
+    const ro = els('resultOverlay');
+    if (ro && !ro.classList.contains('hidden') && resultKind) showResult(resultKind, resultOpts || {}); // result-экран виден — перелокализуем
   }
   if (currentScreen === 'stats') renderStats();
   else if (currentScreen === 'quiz') renderQuiz();

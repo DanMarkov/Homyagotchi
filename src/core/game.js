@@ -1,4 +1,4 @@
-import { t, tr } from '../i18n.js?v=47';
+import { t, tr } from '../i18n.js?v=48';
 export function todayStr() { return new Date().toDateString(); }
 
 export function gainXP(state, n) {
@@ -392,4 +392,16 @@ export function spotAnswer(state, ev, areaIdx) {
     return 'danger';
   }
   return 'safe';
+}
+
+/* Экран результата после сценария (victory/defeat overlay): чистые данные для UI.
+   kind: 'win' | 'lose'. Награды только за победу; streak — дневная серия из state. */
+export function resultInfo(state, ev, kind) {
+  const win = kind === 'win';
+  return {
+    win,
+    titleKey: win ? 'j.result.win-title' : 'j.game.hori-v-opasnosti-2',
+    rewards: win ? { xp: ev.xp || 5, coins: 10 } : null,
+    streak: state.streak || 0,
+  };
 }
