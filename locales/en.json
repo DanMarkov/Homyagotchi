@@ -640,7 +640,7 @@
   "c.content.quiz.qz9.text": "Link in a chat: \"Free game coins! Promo lasts 10 minutes!\".",
   "c.content.quiz.qz10.text": "Dad: \"I sent you 500 ₽ to your card, please check\".",
   "h.prover-sebya": "CHECK YOURSELF",
-  "h.quiz-opisanie": "10 messages. Decide: what's fine and what's a scam.",
+  "h.quiz-opisanie": "13 tasks: 10 messages + 3 scenes. Decide: what’s fine and what’s a scam.",
   "h.poryadok": "✅ LOOKS OK",
   "h.podozritelno": "⚠️ SUSPICIOUS",
   "h.raspoznavanie": "🛡️ SCAM RECOGNITION",
@@ -753,5 +753,11 @@
   "j.result.reward-xp": "+{xp} KP",
   "j.result.reward-coins": "+{coins} coins",
   "j.result.series": "Round score: {correct} of {total} correct",
-  "h.poprobovat-esche": "🔄 Try again"
+  "h.poprobovat-esche": "🔄 Try again",
+  "j.quiz.spot-hint": "Find the danger on the screen — tap the suspicious item:",
+  "j.quiz.result-types": "Breakdown: 📄 text {text}% · 🎯 scene {spot}%",
+  "j.stats.type-text": "📄 Spotting scams in text",
+  "j.stats.type-spot": "🎯 Finding danger in a scene",
+  "j.stats.recog-type-pp": "{label}: {pre} → {post}",
+  "j.stats.recog-type": "{label}: {pct}%"
 }

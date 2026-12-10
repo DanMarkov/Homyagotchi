@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>🐹 Хомягочи</title>
 <link href="https://fonts.googleapis.com/css2?family=Comfortaa:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="src/render/sprites.css?v=48">
+<link rel="stylesheet" href="src/render/sprites.css?v=49">
 <style>
   :root {
     --bg: #cfe9f9;
@@ -1158,6 +1158,8 @@
   .quiz-answers { display: flex; flex-direction: column; gap: 12px; }
   .quiz-answers .btn { min-height: 52px; }
   .recog-line { font-weight: 700; font-size: 1.05rem; overflow-wrap: break-word; }
+  .recog-types { margin-top: 6px; color: var(--ink-soft); font-weight: 600; font-size: .92rem; line-height: 1.6; }
+  .recog-types:empty { display: none; }
 
   /* ===== SCENE INTRO OVERLAY (анимации последовательностей — только GSAP, без CSS-переходов) ===== */
   .intro-overlay { position: fixed; inset: 0; z-index: 80; background: rgba(8,14,24,.94); display: flex; align-items: center; justify-content: center; }
@@ -1209,6 +1211,7 @@
     .quiz-msg { font-size: 1rem; padding: 14px; }
     .quiz-answers .btn { font-size: .8rem; min-height: 48px; }
     .recog-line { font-size: .95rem; }
+    .recog-types { font-size: .85rem; }
     .intro-title { font-size: 1.05rem; }
     .intro-tease { font-size: 1rem; }
     .intro-step b { font-size: .55rem; padding: 8px 10px; }
@@ -1535,6 +1538,7 @@
           <div class="stats-section">
             <h3 data-i18n="h.raspoznavanie">🧠 РАСПОЗНАВАНИЕ МОШЕННИЧЕСТВА</h3>
             <div class="recog-line" id="recogLine"></div>
+            <div class="recog-types" id="recogTypes"></div>
             <button class="btn btn-purple btn-block" id="btnQuiz" data-i18n="h.prover-sebya" style="margin-top:10px">ПРОВЕРЬ СЕБЯ</button>
             <button class="btn btn-green btn-block" id="btnCopyResults" data-i18n="h.kopirovat-resultaty" style="margin-top:8px">📋 СКОПИРОВАТЬ МОИ РЕЗУЛЬТАТЫ</button>
           </div>
@@ -1606,7 +1610,7 @@
         <span class="t-icon" style="background:var(--purple);color:#fff">🧠</span>
         <span data-i18n="h.prover-sebya">ПРОВЕРЬ СЕБЯ</span>
       </div>
-      <p data-i18n="h.quiz-opisanie" style="color:var(--ink-soft);font-size:1.1rem;margin-bottom:14px;font-weight:500">10 сообщений. Определи: где всё в порядке, а где — мошенничество.</p>
+      <p data-i18n="h.quiz-opisanie" style="color:var(--ink-soft);font-size:1.1rem;margin-bottom:14px;font-weight:500">13 заданий: 10 сообщений + 3 сцены. Определи: где всё в порядке, а где — мошенничество.</p>
       <div class="quiz-box" id="quizBox"></div>
     </div>
 
@@ -1799,13 +1803,13 @@
     </div>
   </div>
 
-  <script src="content/config.js?v=48"></script>
-  <script src="content/content.js?v=48"></script>
-  <script src="content/lessons.js?v=48"></script>
-  <script src="content/shop.js?v=48"></script>
-  <script src="content/fr/words.js?v=48"></script>
-  <script src="content/fr/units.js?v=48"></script>
-  <script src="vendor/gsap.min.js?v=48"></script>
-  <script type="module" src="src/ui/app.js?v=48"></script>
+  <script src="content/config.js?v=49"></script>
+  <script src="content/content.js?v=49"></script>
+  <script src="content/lessons.js?v=49"></script>
+  <script src="content/shop.js?v=49"></script>
+  <script src="content/fr/words.js?v=49"></script>
+  <script src="content/fr/units.js?v=49"></script>
+  <script src="vendor/gsap.min.js?v=49"></script>
+  <script type="module" src="src/ui/app.js?v=49"></script>
 </body>
 </html>
