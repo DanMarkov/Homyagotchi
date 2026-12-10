@@ -1,11 +1,11 @@
-import { initI18n, t, tr, getLang, setLang, onLangChange, applyStatic, LANG_NAMES } from '../i18n.js?v=46';
-import { load, save, wipe } from '../core/store.js?v=46';
-import { tick, petState } from '../core/pet.js?v=46';
-import { gainXP, dayCheck, owns, buy, habitDone, toggleHabit, logMood, answerEvent, moodAvg, eventsForAudience, securityRank, petAlert, useItem, isWifiEvent, itemCount, wifiBuffActive, coldBuffLeft, activeBuffs, satietyTick, applyFood, isSecurityEvent, securityEvents, recordSeenEvent, seenSecurityCount, quizPct, quizModeFor, buildExportText, ROUND_HP, heartStates, roundOver, newRoundStats, introForEvent } from '../core/game.js?v=46';
-import { sfx } from './audio.js?v=46';
-import { renderMoodChart, ChatUI, setLastMoodEmoji } from './support.js?v=46';
-import { createSprite } from '../render/pixel-sprites.js?v=46';
-import { FrenchUI, initFrSpeech } from './french.js?v=46';
+import { initI18n, t, tr, getLang, setLang, onLangChange, applyStatic, LANG_NAMES } from '../i18n.js?v=47';
+import { load, save, wipe } from '../core/store.js?v=47';
+import { tick, petState } from '../core/pet.js?v=47';
+import { gainXP, dayCheck, owns, buy, habitDone, toggleHabit, logMood, answerEvent, moodAvg, eventsForAudience, securityRank, petAlert, useItem, isWifiEvent, itemCount, wifiBuffActive, coldBuffLeft, activeBuffs, satietyTick, applyFood, isSecurityEvent, securityEvents, recordSeenEvent, seenSecurityCount, quizPct, quizModeFor, buildExportText, ROUND_HP, heartStates, roundOver, newRoundStats, introForEvent, isSpotEvent, spotAreas, spotKind, spotAnswer } from '../core/game.js?v=47';
+import { sfx } from './audio.js?v=47';
+import { renderMoodChart, ChatUI, setLastMoodEmoji } from './support.js?v=47';
+import { createSprite } from '../render/pixel-sprites.js?v=47';
+import { FrenchUI, initFrSpeech } from './french.js?v=47';
 
 initI18n();
 let CONTENT = tr(window.__CONTENT__, 'c.content');
@@ -943,6 +943,7 @@ function showCurrentEvent() {
   const answers = els('gameAnswers');
   answers.innerHTML = '';
   els('gameFeedback').innerHTML = '';
+  if (isSpotEvent(currentEvent)) { renderSpotScene(currentEvent); renderTopbar(); renderGameHearts(); mountSprite('gamePet', 'hori_desk', 3, hatNow()); startGameTimer(); return; }
   const colors = ['orange', 'blue', 'green'];
   const keys = ['A', 'B', 'C'];
   // Случайный порядок вариантов (Fisher-Yates): правильный ответ каждый раз в случайной позиции.
@@ -963,6 +964,10 @@ function showCurrentEvent() {
   renderTopbar();
   renderGameHearts();
   mountSprite('gamePet', 'hori_desk', 3, hatNow()); // тот же Хори за ноутбуком, что на главном экране (desk статичен, HOMяк дышит)
+  startGameTimer();
+}
+
+function startGameTimer() {
   clearInterval(gameTimer);
   gameTimer = setInterval(() => {
     gameTimeLeft--;
@@ -973,6 +978,81 @@ function showCurrentEvent() {
       answerGame(-1, true); // время вышло = неверный ответ, минус сердечко
     }
   }, 1000);
+}
+
+/* ============ SPOT-СЦЕНА: пиксель-арт фон + области-элементы HTML (текст из content.json, НЕ из спрайта) ============ */
+let spotSolved = false;
+function renderSpotScene(ev) {
+  spotSolved = false;
+  const box = els('gameAnswers');
+  box.innerHTML = '';
+  const scene = document.createElement('div');
+  scene.className = 'spot-scene kind-' + spotKind(ev);
+  const device = document.createElement('div');
+  device.className = 'spot-device';
+  spotAreas(ev).forEach((a, i) => {
+    const b = document.createElement('button');
+    b.className = 'spot-area';
+    b.dataset.idx = i;
+    const lab = document.createElement('span');
+    lab.className = 'sa-label';
+    lab.textContent = a.label;
+    b.appendChild(lab);
+    if (a.sub) {
+      const sub = document.createElement('span');
+      sub.className = 'sa-sub';
+      sub.textContent = a.sub;
+      b.appendChild(sub);
+    }
+    b.onclick = () => spotClick(i);
+    device.appendChild(b);
+  });
+  scene.appendChild(device);
+  box.appendChild(scene);
+}
+
+function spotClick(i) {
+  if (!currentEvent || spotSolved) return;
+  const res = spotAnswer(S, currentEvent, i);
+  const area = spotAreas(currentEvent)[i];
+  if (!area) return;
+  const btns = $$('.spot-area');
+  const pet = els('gamePet');
+  if (res === 'safe') {
+    // безопасная область: подсказка «почему тут чисто», попытка НЕ сгорает (ни жизни, ни stats)
+    if (btns[i]) { btns[i].classList.add('safe-marked'); btns[i].disabled = true; }
+    els('gameFeedback').innerHTML = '<div class="lesson-feedback ok">💡 ' + t('j.spot.safe', { tip: area.tip }) + '</div>';
+    if (pet) { pet.classList.add('sad'); setTimeout(() => pet.classList.remove('sad'), 900); } // Хори испугался зря
+    sfx.click();
+    return;
+  }
+  if (res === 'danger') {
+    spotSolved = true;
+    btns.forEach((b, j) => {
+      b.disabled = true;
+      b.classList.add(j === i ? 'danger-found' : 'safe-marked');
+    });
+    const top = pet ? pet.querySelector('.sprite-hori-top') : null;
+    if (top) { top.classList.remove('pet-jump'); void top.offsetWidth; top.classList.add('pet-jump'); } // Хори радуется
+    sfx.correct();
+    flyReward('+10', 'gameCoinsIcon');
+    flyReward('+' + (currentEvent.xp || 5) + ' KP', 'gameKpIcon');
+    toast(t("j.app.10-xp-10-monet-2"));
+    els('gameFeedback').innerHTML =
+      '<div class="lesson-feedback ok"><b>' + t('j.spot.found', { label: area.label }) + '</b>' + area.tip + '</div>' +
+      `<button class="btn btn-green btn-block" id="btnNextEvent" style="margin-top:12px">${t("h.sleduyuschee-zadanie")}</button>`;
+    els('btnNextEvent').onclick = () => {
+      currentEvent = null;
+      persist();
+      startGame();
+    };
+    renderTopbar();
+    renderGameHearts();
+    renderBuffs();
+    renderGameTools();
+    persist();
+    maybeOfferPostQuiz();
+  }
 }
 
 function renderGameHearts(animateLost = false) {
@@ -1391,6 +1471,16 @@ onLangChange(() => {
       const span = b.querySelector('span:last-child');
       if (span) span.textContent = currentEvent.a[Number(b.dataset.orig)];
     });
+    if (isSpotEvent(currentEvent)) { // spot-сцена: перелокализуем области (label/sub из контента)
+      $$('.spot-area').forEach((b, i) => {
+        const a = spotAreas(currentEvent)[i];
+        if (!a) return;
+        const lab = b.querySelector('.sa-label');
+        const sub = b.querySelector('.sa-sub');
+        if (lab) lab.textContent = a.label;
+        if (sub && a.sub) sub.textContent = a.sub;
+      });
+    }
     syncNetTag();
     renderGameHearts();
     const io = els('introOverlay');

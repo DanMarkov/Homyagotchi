@@ -1,4 +1,4 @@
-import { t, tr } from '../i18n.js?v=46';
+import { t, tr } from '../i18n.js?v=47';
 export function todayStr() { return new Date().toDateString(); }
 
 export function gainXP(state, n) {
@@ -365,4 +365,31 @@ export function introForEvent(ev) {
   if (ev && ev.intro && ev.intro.title && ev.intro.tease) return { title: ev.intro.title, tease: ev.intro.tease };
   const kind = introKindFor(ev);
   return { title: t('j.intro.fb.' + kind + '.title'), tease: t('j.intro.fb.' + kind + '.tease') };
+}
+
+/* ============ SPOT-СЦЕНЫ («найди опасность», type: "spot") ============ */
+export function isSpotEvent(ev) {
+  return !!(ev && ev.type === 'spot' && ev.spot && Array.isArray(ev.spot.areas) && ev.spot.areas.length > 0);
+}
+export function spotAreas(ev) {
+  return (ev && ev.spot && Array.isArray(ev.spot.areas)) ? ev.spot.areas : [];
+}
+export function spotKind(ev) {
+  return (ev && ev.spot && ev.spot.kind) || 'chat';
+}
+
+/* Клик по области сцены. Опасная область = верный ответ (награды как за верный ответ, один раз).
+   Безопасная область — только подсказка: попытки НЕ сгорают (stats/gameHp не трогаем). */
+export function spotAnswer(state, ev, areaIdx) {
+  const area = spotAreas(ev)[areaIdx];
+  if (!area) return null;
+  if (area.danger) {
+    recordAnswer(state, true);
+    state.sec = Math.min(100, state.sec + 10);
+    state.mood = Math.min(100, state.mood + 5);
+    addCoins(state, 10);
+    gainXP(state, ev.xp || 5);
+    return 'danger';
+  }
+  return 'safe';
 }
