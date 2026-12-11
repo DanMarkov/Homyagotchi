@@ -16,7 +16,7 @@ window.__FR_ARTICLES__ = {
       "questions": [
         {
           "type": "choice",
-          "q": "Что заказала Анна?",
+          "q": "В итоге что заказала Анна?",
           "options": [
             "Un café",
             "Deux cafés et un croissant",
@@ -58,7 +58,7 @@ window.__FR_ARTICLES__ = {
     },
     {
       "id": "art_journee",
-      "level": "B1",
+      "level": "A2",
       "title_ru": "Мой день в Париже",
       "title_fr": "Ma journée à Paris",
       "emoji": "🗼",
