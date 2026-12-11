@@ -1,5 +1,5 @@
-import { sprite } from './engine.js?v=58';
-import { SKIES } from './daynight.js?v=58';
+import { sprite } from './engine.js?v=59';
+import { SKIES } from './daynight.js?v=59';
 
 export const WALL_COLORS = {
   wall_rose: { top: '#e8a0b8', bot: '#d98ba0', dot: '#f4c2d4', line: '#b8627f' },
