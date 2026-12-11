@@ -101,7 +101,7 @@ test('fix: advanceLessonRun — XP за сцену начисляется тол
   assert.equal(r3.firstTime, true);
 });
 
-test('fix: тема теории ↔ урок: lessonMap в app.js ведёт на существующие уроки, браузерные темы → browser', () => {
+test('fix: тема теории ↔ урок: lessonMap в app.js ведёт на существующие уроки, каждая тема → свой урок', () => {
   const app = readFileSync(path.join(ROOT, 'src/ui/app.js'), 'utf8');
   const m = app.match(/const lessonMap = \{([^}]+)\}/);
   assert.ok(m, 'lessonMap найден');
@@ -115,9 +115,12 @@ test('fix: тема теории ↔ урок: lessonMap в app.js ведёт н
   const lessons = JSON.parse(readFileSync(path.join(ROOT, 'content/lessons.json'), 'utf8'));
   const secIds = lessons.courses.find((c) => c.id === 'sec_basics').lessons.map((l) => l.id);
   for (const t of topics) assert.ok(secIds.includes(map[t]), `урок '${map[t]}' для темы '${t}' существует в контенте`);
-  assert.equal(map.scripts, 'browser', 'scripts → browser (не social)');
-  assert.equal(map.dns, 'browser', 'dns → browser (не passwords)');
+  assert.equal(map.fingerprint, 'fingerprint', 'fingerprint → fingerprint');
+  assert.equal(map.scripts, 'malware', 'scripts → malware (не browser/social)');
+  assert.equal(map.exploits, 'exploits', 'exploits → exploits');
+  assert.equal(map.dns, 'dns_webrtc', 'dns → dns_webrtc (не passwords/browser)');
   assert.equal(map.phishing, 'phishing', 'phishing → phishing');
+  assert.equal(map.passwords, 'twofa', 'passwords → twofa');
   // новый урок «browser» в контенте с 4 сценами
   const browser = lessons.courses.find((c) => c.id === 'sec_basics').lessons.find((l) => l.id === 'browser');
   assert.ok(browser, 'урок browser есть');
