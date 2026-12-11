@@ -8,9 +8,9 @@ const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..')
 const CONTENT = JSON.parse(readFileSync(path.join(ROOT, 'content/content.json'), 'utf8'));
 const isSec = (e) => /SECURITY/i.test(e.cat || '');
 
-test('intro: у всех 18 security-событий (15 классических + 3 spot) в content.json есть intro {title, tease}', () => {
+test('intro: у всех 15 security-событий (12 классических + 3 spot) в content.json есть intro {title, tease}', () => {
   const sec = CONTENT.events.filter(isSec);
-  assert.equal(sec.length, 18);
+  assert.equal(sec.length, 15);
   for (const e of sec) {
     assert.ok(e.intro && typeof e.intro.title === 'string' && e.intro.title.length >= 4, e.id + ': intro.title');
     assert.ok(typeof e.intro.tease === 'string' && e.intro.tease.length >= 10, e.id + ': intro.tease');

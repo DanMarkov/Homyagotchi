@@ -2,7 +2,7 @@
    Чистое ядро без DOM — покрывается tests/fr.test.js.
    Контент: content/fr/words.json + content/fr/units.json (id стабильные, языконезависимые).
    Прогресс хранится в state.fr = { boxes: { wordId: { box: 1..5, nextReview: ms } }, lessons: { lessonId: { done, mistakes, at } } } */
-import { addCoins, gainXP, applyFood } from './game.js?v=49';
+import { addCoins, gainXP, applyFood } from './game.js?v=50';
 
 export const DAY_MS = 24 * 3600 * 1000;
 export const BOX_INTERVALS_DAYS = [1, 3, 7, 14, 30]; // box 1..5: правильный ответ → box+1, интервал по box

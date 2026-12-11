@@ -8,9 +8,9 @@ const CONTENT = JSON.parse(readFileSync(path.join(ROOT, 'content/content.json'),
 
 const isSec = (e) => /SECURITY/i.test(e.cat || '');
 
-test('МОДУЛЬ 1: в категории SECURITY ровно 15 событий, каждое по формату id/q/a[3]/ok/tip/xp/aud', () => {
+test('МОДУЛЬ 1: в категории SECURITY ровно 15 событий (12 текстовых + 3 spot), каждое по формату id/q/a[3]/ok/tip/xp/aud', () => {
   const sec = CONTENT.events.filter(isSec);
-  assert.equal(sec.filter((e) => e.type !== 'spot').length, 15, 'классических (не spot) security-событий 15');
+  assert.equal(sec.filter((e) => e.type !== 'spot').length, 12, 'классических (не spot) security-событий 12');
   assert.equal(sec.filter((e) => e.type === 'spot').length, 3, 'плюс 3 spot-сцены');
   const classic = sec.filter((e) => e.type !== 'spot');
   assert.equal(classic.length + 3, sec.length);
@@ -47,7 +47,7 @@ import { isSecurityEvent, securityEvents, recordSeenEvent, seenSecurityCount } f
 import { migrate, freshState, SAVE_VERSION } from '../src/core/store.js';
 
 test('МОДУЛЬ 2: securityEvents считает 15, isSecurityEvent по cat', () => {
-  assert.equal(securityEvents(CONTENT.events).length, 18); // 15 классических + 3 spot
+  assert.equal(securityEvents(CONTENT.events).length, 15); // 12 классических + 3 spot = честные 15
   assert.equal(isSecurityEvent({ cat: 'shield SECURITY' }), true);
   assert.equal(isSecurityEvent({ cat: 'heart PSYCHOLOGY' }), false);
   assert.equal(isSecurityEvent(null), false);
@@ -161,7 +161,7 @@ test('МОДУЛЬ 4: buildExportText — полный вид (код, дата,
   assert.equal(lines[0], '🐹 Хомягочи — результаты пилота');
   assert.equal(lines[1], 'Код пилота: BGU2027');
   assert.equal(lines[2], 'Дата: 06.12.2025');
-  assert.equal(lines[3], 'Сценарии безопасности: 12/18');
+  assert.equal(lines[3], 'Сценарии безопасности: 12/15');
   assert.equal(lines[4], 'Распознавание: 40% → 60% (+20)');
   assert.equal(lines[5], 'Рейтинг кибербезопасности: 75%');
   assert.equal(lines[6], 'Серия: 5 дн. · Уровень: 3');
@@ -174,7 +174,7 @@ test('МОДУЛЬ 4: buildExportText — без кода пилота, без �
   assert.equal(lines.length, 6);
   assert.ok(!txt.includes('Код пилота:'), 'без кода строка кода не выводится');
   assert.equal(lines[1], 'Дата: 02.01.2025');
-  assert.equal(lines[2], 'Сценарии безопасности: 0/18');
+  assert.equal(lines[2], 'Сценарии безопасности: 0/15');
   assert.ok(lines[3].length > 10, 'recog-net строка на месте');
   assert.ok(lines[4].includes('пока нет данных'), 'рейтинг без данных');
   assert.ok(lines[5].includes('Серия: 0 дн.') && lines[5].includes('Уровень: 1'));
@@ -297,4 +297,28 @@ test('spot-quiz: локали — новые ключи во всех языка
       assert.equal(ph(d[k]), ph(ru[k]), k + ' плейсхолдеры (' + l + ')');
     }
   }
+});
+
+test('счётчик «X из 15»: seenEvents считает и текстовые, и spot-события (честные 15 = 12 + 3)', () => {
+  const s = freshState();
+  const sec = CONTENT.events.filter((e) => /SECURITY/i.test(e.cat || ''));
+  assert.equal(sec.length, 15, 'всего security-событий 15');
+  assert.equal(sec.filter((e) => e.type === 'spot').length, 3, 'из них 3 spot');
+  // текстовое событие считается
+  const textEv = sec.find((e) => e.type !== 'spot');
+  assert.equal(recordSeenEvent(s, textEv), true);
+  assert.equal(seenSecurityCount(s, CONTENT.events), 1);
+  // spot-событие тоже считается
+  const spotEv = sec.find((e) => e.type === 'spot');
+  assert.equal(recordSeenEvent(s, spotEv), true);
+  assert.equal(seenSecurityCount(s, CONTENT.events), 2, 'spot-событие включено в счётчик');
+  // дубликат не растёт, не-security не считается
+  assert.equal(recordSeenEvent(s, spotEv), false);
+  const nonSec = CONTENT.events.find((e) => !/SECURITY/i.test(e.cat || ''));
+  if (nonSec) assert.equal(recordSeenEvent(s, nonSec), false);
+  assert.equal(seenSecurityCount(s, CONTENT.events), 2);
+  // все 15 → «15 из 15»
+  for (const e of sec) recordSeenEvent(s, e);
+  assert.equal(seenSecurityCount(s, CONTENT.events), 15);
+  assert.equal(securityEvents(CONTENT.events).length, 15, 'знаменатель счётчика = 15');
 });
