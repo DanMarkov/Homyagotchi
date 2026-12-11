@@ -1,12 +1,12 @@
-import { initI18n, t, tr, getLang, setLang, onLangChange, applyStatic, LANG_NAMES } from '../i18n.js?v=54';
-import { load, save, wipe } from '../core/store.js?v=54';
-import { tick, petState } from '../core/pet.js?v=54';
-import { gainXP, dayCheck, owns, buy, habitDone, toggleHabit, logMood, answerEvent, moodAvg, eventsForAudience, securityRank, petAlert, useItem, isWifiEvent, itemCount, wifiBuffActive, coldBuffLeft, activeBuffs, satietyTick, applyFood, isSecurityEvent, securityEvents, recordSeenEvent, seenSecurityCount, quizPct, quizModeFor, quizItemType, quizSpotEvent, quizAnswerOk, quizBreakdown, quizTypePct, buildExportText, ROUND_HP, heartStates, roundOver, newRoundStats, introForEvent, isSpotEvent, spotAreas, spotKind, spotAnswer, resultInfo } from '../core/game.js?v=54';
-import { sfx } from './audio.js?v=54';
-import { renderMoodChart, ChatUI, setLastMoodEmoji } from './support.js?v=54';
-import { createSprite } from '../render/pixel-sprites.js?v=54';
-import { FrenchUI, initFrSpeech } from './french.js?v=54';
-import { beginLessonRun, advanceLessonRun, lessonKey, totalProgress, theoryMenuModel } from '../core/lessons.js?v=54';
+import { initI18n, t, tr, getLang, setLang, onLangChange, applyStatic, LANG_NAMES } from '../i18n.js?v=55';
+import { load, save, wipe } from '../core/store.js?v=55';
+import { tick, petState } from '../core/pet.js?v=55';
+import { gainXP, dayCheck, owns, buy, habitDone, toggleHabit, logMood, answerEvent, moodAvg, eventsForAudience, securityRank, petAlert, useItem, isWifiEvent, itemCount, wifiBuffActive, coldBuffLeft, activeBuffs, satietyTick, applyFood, isSecurityEvent, securityEvents, recordSeenEvent, seenSecurityCount, quizPct, quizModeFor, quizItemType, quizSpotEvent, quizAnswerOk, quizBreakdown, quizTypePct, buildExportText, ROUND_HP, heartStates, roundOver, newRoundStats, introForEvent, isSpotEvent, spotAreas, spotKind, spotAnswer, resultInfo, shuffleOrder, shuffleAnswers } from '../core/game.js?v=55';
+import { sfx } from './audio.js?v=55';
+import { renderMoodChart, ChatUI, setLastMoodEmoji } from './support.js?v=55';
+import { createSprite } from '../render/pixel-sprites.js?v=55';
+import { FrenchUI, initFrSpeech } from './french.js?v=55';
+import { beginLessonRun, advanceLessonRun, lessonKey, totalProgress, theoryMenuModel } from '../core/lessons.js?v=55';
 
 initI18n();
 let CONTENT = tr(window.__CONTENT__, 'c.content');
@@ -772,21 +772,22 @@ class LessonRunnerUI {
       const answers = document.createElement('div');
       answers.className = 'lesson-answers';
       const keys = ['A', 'B', 'C', 'D'];
-      sc.a.forEach((opt, i) => {
+      const sh = shuffleAnswers(sc.a, sc.ok); // варианты перемешаны, каждый показ — новый порядок; sh.ok — новая позиция правильного
+      sh.a.forEach((opt, i) => {
         const b = document.createElement('button');
         b.className = 'lesson-answer';
         b.innerHTML = '<span class="la-key">' + keys[i] + '</span><span>' + opt + '</span>';
         b.onclick = () => {
           $$('.lesson-answer').forEach((c, j) => {
             c.disabled = true;
-            if (j === sc.ok) c.classList.add('correct');
+            if (j === sh.ok) c.classList.add('correct');
             else if (j === i) c.classList.add('wrong');
           });
           const fb = document.createElement('div');
-          fb.className = 'lesson-feedback ' + (i === sc.ok ? 'ok' : 'bad');
-          fb.textContent = (i === sc.ok ? t("j.app.verno-2") : t("j.app.oy-2")) + (sc.tip || '');
+          fb.className = 'lesson-feedback ' + (i === sh.ok ? 'ok' : 'bad');
+          fb.textContent = (i === sh.ok ? t("j.app.verno-2") : t("j.app.oy-2")) + (sc.tip || '');
           container.appendChild(fb);
-          if (i === sc.ok) sfx.correct();
+          if (i === sh.ok) sfx.correct();
           else sfx.wrong();
           const next = document.createElement('button');
           next.className = 'btn btn-green btn-block';
@@ -1062,11 +1063,7 @@ function showCurrentEvent() {
   const keys = ['A', 'B', 'C'];
   // Случайный порядок вариантов (Fisher-Yates): правильный ответ каждый раз в случайной позиции.
   // dataset.orig хранит исходный индекс варианта, поэтому answerEvent(S, ev, origIdx) не меняется.
-  const order = currentEvent.a.slice(0, 3).map((_, i) => i);
-  for (let i = order.length - 1; i > 0; i--) {
-    const j = Math.floor(Math.random() * (i + 1));
-    const t = order[i]; order[i] = order[j]; order[j] = t;
-  }
+  const order = shuffleOrder(Math.min(3, currentEvent.a.length)); // Fisher-Yates из core: правильный ответ каждый раз на случайной позиции
   order.forEach((origIdx, i) => {
     const b = document.createElement('button');
     b.className = 'game-answer ' + colors[i % 3];

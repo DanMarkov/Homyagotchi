@@ -1,6 +1,6 @@
-import { t } from '../i18n.js?v=54';
-import { lessonProgress, saveLessonProgress, courseProgress, totalProgress, lessonKey } from '../core/lessons.js?v=54';
-import { gainXP } from '../core/game.js?v=54';
+import { t } from '../i18n.js?v=55';
+import { lessonProgress, saveLessonProgress, courseProgress, totalProgress, lessonKey } from '../core/lessons.js?v=55';
+import { gainXP } from '../core/game.js?v=55';
 
 export class LessonUI {
   constructor(content, state, { onSave, onLog, onPuff }) {
