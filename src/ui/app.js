@@ -1,12 +1,12 @@
-import { initI18n, t, tr, getLang, setLang, onLangChange, applyStatic, LANG_NAMES } from '../i18n.js?v=52';
-import { load, save, wipe } from '../core/store.js?v=52';
-import { tick, petState } from '../core/pet.js?v=52';
-import { gainXP, dayCheck, owns, buy, habitDone, toggleHabit, logMood, answerEvent, moodAvg, eventsForAudience, securityRank, petAlert, useItem, isWifiEvent, itemCount, wifiBuffActive, coldBuffLeft, activeBuffs, satietyTick, applyFood, isSecurityEvent, securityEvents, recordSeenEvent, seenSecurityCount, quizPct, quizModeFor, quizItemType, quizSpotEvent, quizAnswerOk, quizBreakdown, quizTypePct, buildExportText, ROUND_HP, heartStates, roundOver, newRoundStats, introForEvent, isSpotEvent, spotAreas, spotKind, spotAnswer, resultInfo } from '../core/game.js?v=52';
-import { sfx } from './audio.js?v=52';
-import { renderMoodChart, ChatUI, setLastMoodEmoji } from './support.js?v=52';
-import { createSprite } from '../render/pixel-sprites.js?v=52';
-import { FrenchUI, initFrSpeech } from './french.js?v=52';
-import { beginLessonRun, advanceLessonRun, lessonKey } from '../core/lessons.js?v=52';
+import { initI18n, t, tr, getLang, setLang, onLangChange, applyStatic, LANG_NAMES } from '../i18n.js?v=53';
+import { load, save, wipe } from '../core/store.js?v=53';
+import { tick, petState } from '../core/pet.js?v=53';
+import { gainXP, dayCheck, owns, buy, habitDone, toggleHabit, logMood, answerEvent, moodAvg, eventsForAudience, securityRank, petAlert, useItem, isWifiEvent, itemCount, wifiBuffActive, coldBuffLeft, activeBuffs, satietyTick, applyFood, isSecurityEvent, securityEvents, recordSeenEvent, seenSecurityCount, quizPct, quizModeFor, quizItemType, quizSpotEvent, quizAnswerOk, quizBreakdown, quizTypePct, buildExportText, ROUND_HP, heartStates, roundOver, newRoundStats, introForEvent, isSpotEvent, spotAreas, spotKind, spotAnswer, resultInfo } from '../core/game.js?v=53';
+import { sfx } from './audio.js?v=53';
+import { renderMoodChart, ChatUI, setLastMoodEmoji } from './support.js?v=53';
+import { createSprite } from '../render/pixel-sprites.js?v=53';
+import { FrenchUI, initFrSpeech } from './french.js?v=53';
+import { beginLessonRun, advanceLessonRun, lessonKey } from '../core/lessons.js?v=53';
 
 initI18n();
 let CONTENT = tr(window.__CONTENT__, 'c.content');
@@ -685,7 +685,7 @@ function startLessonByTopic(topicId) {
   els('theoryBrowse').classList.add('hidden');
   els('theoryRunner').classList.remove('hidden');
   const course = LESSONS.courses[0];
-  const lessonMap = { fingerprint: 'fingerprint', phishing: 'phishing', scripts: 'malware', exploits: 'exploits', dns: 'dns_webrtc', passwords: 'twofa' }; // тема↔урок по смыслу: каждая тема ведёт на СВОЙ урок курса
+  const lessonMap = { fingerprint: 'fingerprint', phishing: 'phishing', scripts: 'malware', exploits: 'exploits', dns: 'dns_webrtc', passwords: 'passwords' }; // тема↔урок по смыслу: каждая тема ведёт на СВОЙ урок курса
   const lessonId = lessonMap[topicId] || 'phishing';
   const lesson = course.lessons.find((l) => l.id === lessonId) || course.lessons[0];
   lessonUI.start(course, lesson, els('lessonRunner'));

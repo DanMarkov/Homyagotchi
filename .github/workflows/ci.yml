@@ -18,7 +18,7 @@ jobs:
       - name: Unit tests
         run: node --test tests/*.test.js
       - name: Validate content JSON
-        run: node -e "JSON.parse(require('fs').readFileSync('content/content.json','utf8')); JSON.parse(require('fs').readFileSync('content/lessons.json','utf8')); console.log('content OK')"
+        run: node -e "JSON.parse(require('fs').readFileSync('content/content.json','utf8')); const w={}; new Function('window', require('fs').readFileSync('content/lessons.js','utf8'))(w); if(!w.__LESSONS__ || !Array.isArray(w.__LESSONS__.courses) || !w.__LESSONS__.courses.length) throw new Error('lessons.js broken'); console.log('content OK')"
       - name: Validate locales (ru/en/fr парность ключей и плейсхолдеров, data-i18n, t()-ключи)
         run: |
           node -e "for (const l of ['ru','en','fr']) { JSON.parse(require('fs').readFileSync('locales/'+l+'.json','utf8')); } console.log('locales JSON OK')"

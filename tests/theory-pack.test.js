@@ -1,11 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert';
-import { readFileSync } from 'node:fs';
+import { readFileSync, existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { courseProgress, totalProgress, lessonKey } from '../src/core/lessons.js';
 import { freshState } from '../src/core/store.js';
-import { t, tr, setLang } from '../src/i18n.js?v=52';
+import { t, tr, setLang } from '../src/i18n.js?v=53';
 import RU_JSON from '../locales/ru.json' with { type: 'json' };
 import EN_JSON from '../locales/en.json' with { type: 'json' };
 import FR_JSON from '../locales/fr.json' with { type: 'json' };
@@ -13,14 +13,17 @@ import FR_JSON from '../locales/fr.json' with { type: 'json' };
 /* ===== theory-content-pack: 14 новых уроков из фрагмента (9 sec_basics + 3 psych_hygiene + 2 soft_skills) ===== */
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const LESSONS_JSON = JSON.parse(readFileSync(path.join(ROOT, 'content/lessons.json'), 'utf8'));
+const __w = {};
+new Function('window', readFileSync(path.join(ROOT, 'content/lessons.js'), 'utf8'))(__w);
+const LESSONS = __w.__LESSONS__;
+assert.ok(LESSONS && Array.isArray(LESSONS.courses) && LESSONS.courses.length > 0, 'lessons.js грузится');
 
 const NEW_SEC = ['twofa', 'malware', 'exploits', 'dns_webrtc', 'fingerprint', 'wifi_vpn', 'payments', 'dataleak', 'threatmodel'];
 const NEW_PSYCH = ['distortions', 'exam_anxiety', 'sleep_hygiene'];
 const NEW_SOFT = ['study_science', 'feelgood'];
 const ALL_NEW = [...NEW_SEC.map((id) => ['sec_basics', id]), ...NEW_PSYCH.map((id) => ['psych_hygiene', id]), ...NEW_SOFT.map((id) => ['soft_skills', id])];
 
-const courseById = (cid) => LESSONS_JSON.courses.find((c) => c.id === cid);
+const courseById = (cid) => LESSONS.courses.find((c) => c.id === cid);
 const lessonById = (cid, lid) => courseById(cid).lessons.find((l) => l.id === lid);
 
 test('структура курсов: sec_basics=13, psych_hygiene=3 (🧠 #b388ff), soft_skills=4; старые уроки не тронуты', () => {
@@ -35,7 +38,7 @@ test('структура курсов: sec_basics=13, psych_hygiene=3 (🧠 #b38
   for (const id of ['phishing', 'passwords', 'social', 'browser']) assert.ok(lessonById('sec_basics', id), 'sec_basics.' + id);
   for (const id of ['feedback', 'time']) assert.ok(lessonById('soft_skills', id), 'soft_skills.' + id);
   // новые id уникальны внутри курса
-  for (const c of LESSONS_JSON.courses) {
+  for (const c of LESSONS.courses) {
     const ids = c.lessons.map((l) => l.id);
     assert.equal(new Set(ids).size, ids.length, 'дубли id в курсе ' + c.id);
   }
@@ -70,15 +73,19 @@ for (const [cid, lid] of ALL_NEW) {
   });
 }
 
-test('content/lessons.js синхронизирован с content/lessons.json', () => {
+test('content/lessons.js — единственный источник уроков: валиден, 3 курса / 20 уроков, lessons.json удалён', () => {
   const w = {};
   new Function('window', readFileSync(path.join(ROOT, 'content/lessons.js'), 'utf8'))(w);
-  assert.deepEqual(w.__LESSONS__, LESSONS_JSON);
+  assert.ok(w.__LESSONS__ && Array.isArray(w.__LESSONS__.courses), 'window.__LESSONS__ грузится');
+  assert.equal(w.__LESSONS__.courses.length, 3);
+  assert.equal(w.__LESSONS__.courses.reduce((n, c) => n + c.lessons.length, 0), 20);
+  assert.deepEqual(w.__LESSONS__, LESSONS);
+  assert.ok(!existsSync(path.join(ROOT, 'content/lessons.json')), 'content/lessons.json удалён — нет двух расходящихся источников');
 });
 
 test('courseProgress/totalProgress считают новые уроки (всего 20)', () => {
   const s = freshState();
-  const tp0 = totalProgress(s, LESSONS_JSON.courses);
+  const tp0 = totalProgress(s, LESSONS.courses);
   assert.equal(tp0.total, 20, '13 + 3 + 4');
   assert.equal(tp0.done, 0);
   assert.equal(courseProgress(s, courseById('sec_basics')).total, 13);
@@ -91,7 +98,7 @@ test('courseProgress/totalProgress считают новые уроки (все�
   assert.equal(cp.done, 1);
   assert.equal(cp.total, 13);
   assert.equal(Math.round(1 / 13 * 100), cp.pct);
-  const tp = totalProgress(s, LESSONS_JSON.courses);
+  const tp = totalProgress(s, LESSONS.courses);
   assert.equal(tp.done, 1);
   assert.equal(tp.total, 20);
   assert.equal(tp.pct, 5);
@@ -99,7 +106,7 @@ test('courseProgress/totalProgress считают новые уроки (все�
   const dist = lessonById('psych_hygiene', 'distortions');
   s.lessons[lessonKey('psych_hygiene', 'distortions')] = dist.scenes.length;
   assert.equal(courseProgress(s, courseById('psych_hygiene')).done, 1);
-  assert.equal(totalProgress(s, LESSONS_JSON.courses).done, 2);
+  assert.equal(totalProgress(s, LESSONS.courses).done, 2);
 });
 
 test('lessonMap в app.js: каждая тема теории ведёт на СВОЙ урок (fingerprint→fingerprint, scripts→malware, exploits→exploits, dns→dns_webrtc, phishing→phishing, passwords→twofa)', () => {
@@ -117,7 +124,7 @@ test('lessonMap в app.js: каждая тема теории ведёт на С
     scripts: 'malware',
     exploits: 'exploits',
     dns: 'dns_webrtc',
-    passwords: 'twofa',
+    passwords: 'passwords',
   });
   const secIds = courseById('sec_basics').lessons.map((l) => l.id);
   for (const [topic, lid] of Object.entries(map)) {
@@ -183,7 +190,7 @@ test('локали: все c.lessons-ключи новых уроков есть
     else if (v && typeof v === 'object') for (const [k, x] of Object.entries(v)) walk(x, p + '.' + k, out);
   };
   const leaves = {};
-  walk(LESSONS_JSON, 'c.lessons', leaves);
+  walk(LESSONS, 'c.lessons', leaves);
   const newLeaves = Object.entries(leaves).filter(([k]) => ALL_NEW.some(([cid, lid]) => k.includes(`.courses.${cid}.lessons.${lid}.`)) || k === 'c.lessons.courses.psych_hygiene.title');
   assert.equal(newLeaves.length, 182, 'ожидалось 182 новых ключа (14 уроков ×13 + title курса psych_hygiene; feelgood.title — латиница, без ключа)');
   for (const [k, ruVal] of newLeaves) {
