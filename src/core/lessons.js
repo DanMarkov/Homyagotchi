@@ -31,3 +31,23 @@ export function totalProgress(state, courses) {
   });
   return { done, total, pct: total ? Math.round(done / total * 100) : 0 };
 }
+
+/* ============ THEORY-RUNNER: старт урока и анти-фарм XP ============ */
+
+/* Урок всегда стартует с первой сцены (idx: 0), даже если он уже пройден.
+   prev — сохранённый прогресс ДО запуска: нужен, чтобы не начислять XP за повторно пройденные сцены. */
+export function beginLessonRun(state, courseId, lessonId) {
+  const key = lessonKey(courseId, lessonId);
+  return { key, prev: lessonProgress(state, key), idx: 0 };
+}
+
+/* Продвижение по сцене: XP за сцену начисляется ТОЛЬКО если эта сцена не была пройдена раньше
+   (sceneIdx >= prev). Возвращает { awarded, completed, firstTime } — firstTime = урок завершён впервые. */
+export function advanceLessonRun(state, key, sceneIdx, totalScenes, scene, prev, gainXPFn) {
+  const award = scene && scene.xp && sceneIdx >= prev ? scene.xp : 0;
+  if (award && gainXPFn) gainXPFn(state, award);
+  const before = lessonProgress(state, key);
+  if (sceneIdx + 1 > before) state.lessons[key] = Math.min(totalScenes, sceneIdx + 1);
+  const completed = lessonProgress(state, key) >= totalScenes;
+  return { awarded: award, completed, firstTime: completed && before < totalScenes };
+}

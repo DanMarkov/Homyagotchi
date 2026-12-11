@@ -739,5 +739,20 @@ export default {
  "j.stats.type-text": "📄 Spotting scams in text",
  "j.stats.type-spot": "🎯 Finding danger in a scene",
  "j.stats.recog-type-pp": "{label}: {pre} → {post}",
- "j.stats.recog-type": "{label}: {pct}%"
+ "j.stats.recog-type": "{label}: {pct}%",
+ "c.lessons.courses.sec_basics.lessons.browser.title": "Browser & privacy",
+ "c.lessons.courses.sec_basics.lessons.browser.scenes.0.text": "The browser is your main tool: malicious scripts on websites can steal data and spy on you. Keep the browser and extensions updated — vulnerabilities (exploits) get patched.",
+ "c.lessons.courses.sec_basics.lessons.browser.scenes.1.q": "A website asks you to “install an extension to watch the video”. What do you do?",
+ "c.lessons.courses.sec_basics.lessons.browser.scenes.1.a.0": "Install it — the video matters more",
+ "c.lessons.courses.sec_basics.lessons.browser.scenes.1.a.1": "Refuse: real services don’t require extensions to play video",
+ "c.lessons.courses.sec_basics.lessons.browser.scenes.1.a.2": "Install it and turn off the antivirus",
+ "c.lessons.courses.sec_basics.lessons.browser.scenes.1.tip": "Scammers disguise themselves as a “video player”. Install extensions only from the official browser store.",
+ "c.lessons.courses.sec_basics.lessons.browser.scenes.2.text": "Privacy: websites collect a digital fingerprint, and DNS requests and WebRTC can reveal your IP even behind a VPN. Turn off unnecessary permissions in browser settings.",
+ "c.lessons.courses.sec_basics.lessons.browser.scenes.3.q": "Why update the browser?",
+ "c.lessons.courses.sec_basics.lessons.browser.scenes.3.a.0": "To get new wallpapers",
+ "c.lessons.courses.sec_basics.lessons.browser.scenes.3.a.1": "Because updates patch the vulnerabilities scammers exploit",
+ "c.lessons.courses.sec_basics.lessons.browser.scenes.3.a.2": "You never need to update a browser",
+ "c.lessons.courses.sec_basics.lessons.browser.scenes.3.tip": "Enable browser auto-update — it’s free protection against exploits.",
+ "j.app.urok-proyden-xp": "🎓 Lesson complete! +{xp} XP",
+ "j.app.urok-povtoren": "🔁 Lesson replayed — XP was already earned"
 };

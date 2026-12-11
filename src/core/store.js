@@ -1,5 +1,5 @@
 const SAVE_KEY = 'khomyagochi_pixel';
-const SAVE_VERSION = 8;
+const SAVE_VERSION = 9;
 
 const DEFAULT_STATE = () => ({
   version: SAVE_VERSION,
@@ -83,6 +83,19 @@ const MIGRATIONS = {
     if (s.quiz && typeof s.quiz === 'object') {
       s.quiz.pre = fixResult(s.quiz.pre);
       s.quiz.post = fixResult(s.quiz.post);
+    }
+    return s;
+  },
+  8: (s) => {
+    s.version = 9;
+    // прогресс уроков: единый ключ 'course/lesson' (lessonKey); старые ключи 'course:lesson' переводим в новый формат
+    if (s.lessons && typeof s.lessons === 'object') {
+      const out = {};
+      for (const [k, v] of Object.entries(s.lessons)) {
+        const nk = k.indexOf(':') >= 0 ? k.replace(':', '/') : k; // первый ':' → '/' ('sec_basics:phishing:done' → 'sec_basics/phishing:done')
+        out[nk] = Math.max(out[nk] || 0, typeof v === 'number' ? v : 0);
+      }
+      s.lessons = out;
     }
     return s;
   }

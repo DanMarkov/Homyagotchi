@@ -124,3 +124,16 @@ test('migrates v7 save to v8: quiz results get byType breakdown, old {pct,at} pr
   assert.deepEqual(s.quiz.pre.byType, { text: { c: 7, t: 10 }, spot: { c: 0, t: 0 } });
   assert.equal(s.quiz.post, null);
 });
+
+test('migrates v8 save to v9: lesson progress keys ":" → "/" (lessonKey), progress preserved', () => {
+  const s = migrate({ version: 8, lessons: { 'sec_basics:phishing': 4, 'sec_basics:phishing:done': 1, 'sec_basics/social': 2 } });
+  assert.equal(s.version, SAVE_VERSION);
+  assert.ok(SAVE_VERSION >= 9);
+  assert.equal(s.lessons['sec_basics/phishing'], 4, 'старый ключ сконвертирован, прогресс сохранён');
+  assert.equal(s.lessons['sec_basics/phishing:done'], 1, 'done-флаг сохранён');
+  assert.equal(s.lessons['sec_basics/social'], 2, 'новый формат не тронут');
+  assert.ok(!('sec_basics:phishing' in s.lessons), 'старого ключа нет');
+  // коллизия: оба формата есть → берём максимум
+  const s2 = migrate({ version: 8, lessons: { 'sec_basics:passwords': 2, 'sec_basics/passwords': 3 } });
+  assert.equal(s2.lessons['sec_basics/passwords'], 3);
+});
