@@ -1,12 +1,13 @@
-import { initI18n, t, tr, getLang, setLang, onLangChange, applyStatic, LANG_NAMES } from '../i18n.js?v=55';
-import { load, save, wipe } from '../core/store.js?v=55';
-import { tick, petState } from '../core/pet.js?v=55';
-import { gainXP, dayCheck, owns, buy, habitDone, toggleHabit, logMood, answerEvent, moodAvg, eventsForAudience, securityRank, petAlert, useItem, isWifiEvent, itemCount, wifiBuffActive, coldBuffLeft, activeBuffs, satietyTick, applyFood, isSecurityEvent, securityEvents, recordSeenEvent, seenSecurityCount, quizPct, quizModeFor, quizItemType, quizSpotEvent, quizAnswerOk, quizBreakdown, quizTypePct, buildExportText, ROUND_HP, heartStates, roundOver, newRoundStats, introForEvent, isSpotEvent, spotAreas, spotKind, spotAnswer, resultInfo, shuffleOrder, shuffleAnswers } from '../core/game.js?v=55';
-import { sfx } from './audio.js?v=55';
-import { renderMoodChart, ChatUI, setLastMoodEmoji } from './support.js?v=55';
-import { createSprite } from '../render/pixel-sprites.js?v=55';
-import { FrenchUI, initFrSpeech } from './french.js?v=55';
-import { beginLessonRun, advanceLessonRun, lessonKey, totalProgress, theoryMenuModel } from '../core/lessons.js?v=55';
+import { initI18n, t, tr, getLang, setLang, onLangChange, applyStatic, LANG_NAMES } from '../i18n.js?v=56';
+import { load, save, wipe } from '../core/store.js?v=56';
+import { tick, petState } from '../core/pet.js?v=56';
+import { gainXP, dayCheck, owns, buy, habitDone, toggleHabit, logMood, answerEvent, moodAvg, eventsForAudience, securityRank, petAlert, useItem, isWifiEvent, itemCount, wifiBuffActive, coldBuffLeft, activeBuffs, satietyTick, applyFood, isSecurityEvent, securityEvents, recordSeenEvent, seenSecurityCount, quizPct, quizModeFor, quizItemType, quizSpotEvent, quizAnswerOk, quizBreakdown, quizTypePct, buildExportText, ROUND_HP, heartStates, roundOver, newRoundStats, introForEvent, isSpotEvent, spotAreas, spotKind, spotAnswer, resultInfo, shuffleOrder, shuffleAnswers } from '../core/game.js?v=56';
+import { pushScreen, replaceScreen, resolvePopState } from '../core/history.js?v=56';
+import { sfx } from './audio.js?v=56';
+import { renderMoodChart, ChatUI, setLastMoodEmoji } from './support.js?v=56';
+import { createSprite } from '../render/pixel-sprites.js?v=56';
+import { FrenchUI, initFrSpeech } from './french.js?v=56';
+import { beginLessonRun, advanceLessonRun, lessonKey, totalProgress, theoryMenuModel } from '../core/lessons.js?v=56';
 
 initI18n();
 let CONTENT = tr(window.__CONTENT__, 'c.content');
@@ -305,7 +306,8 @@ const SCREENS = ['audience', 'home', 'stats', 'habits', 'french', 'quiz', 'theor
 const NAV_MAP = { home: 'home', habits: 'habits', theory: 'theory', game: 'game', shop: 'shop', support: 'support', stats: 'stats', settings: 'settings' };
 let currentScreen = null;
 
-function gotoScreen(name) {
+function gotoScreen(name, opts = {}) {
+  if (!opts.fromHistory) pushScreen(window.history, { screen: name }); // экран = шаг истории браузера; повтор того же экрана не дублируем (внутри pushScreen)
   currentScreen = name;
   applyWallpaper();
   if (name === 'audience') return showAudience();
@@ -340,6 +342,26 @@ $$('[data-goto]').forEach((btn) => {
     gotoScreen(btn.dataset.goto);
   });
 });
+
+/* History API: жест «назад» в браузере ходит по экранам игры.
+   На корневом entry (state нет) — ничего не делаем, браузер выходит с сайта стандартно. */
+window.addEventListener('popstate', (e) => {
+  const r = resolvePopState(e);
+  if (r.action === 'none') return;
+  closeHistoryOverlays();
+  gotoScreen(r.screen, { fromHistory: true }); // без нового pushState — история не растёт
+});
+
+/* Закрыть открытые оверлеи при навигации назад (урок/результат/spot-сцена). */
+function closeHistoryOverlays() {
+  if (typeof lessonUI !== 'undefined' && lessonUI.active) {
+    lessonUI.active = null;
+    const tr = els('theoryRunner'); if (tr) tr.classList.add('hidden');
+    const tb = els('theoryBrowse'); if (tb) tb.classList.remove('hidden');
+  }
+  if (typeof hideResult === 'function') hideResult();
+  if (currentEvent) { currentEvent = null; clearInterval(gameTimer); gameTimer = null; persist(); }
+}
 
 /* ============ TOP BAR ============ */
 /* Активные баффы aitемов у HUD: значок + остаток (часы/счётчик) */
@@ -727,6 +749,7 @@ function renderTheoryContent() {
 function startLesson(course, lesson) {
   els('theoryBrowse').classList.add('hidden');
   els('theoryRunner').classList.remove('hidden');
+  pushScreen(window.history, { screen: 'theory', overlay: 'lesson' }); // урок-оверлей = шаг истории
   lessonUI.start(course, lesson, els('lessonRunner'));
 }
 
@@ -1058,7 +1081,7 @@ function showCurrentEvent() {
   const answers = els('gameAnswers');
   answers.innerHTML = '';
   els('gameFeedback').innerHTML = '';
-  if (isSpotEvent(currentEvent)) { renderSpotScene(currentEvent); renderTopbar(); renderGameHearts(); mountSprite('gamePet', 'hori_desk', 3, hatNow()); startGameTimer(); return; }
+  if (isSpotEvent(currentEvent)) { renderSpotScene(currentEvent); pushScreen(window.history, { screen: 'game', overlay: 'spot' }); renderTopbar(); renderGameHearts(); mountSprite('gamePet', 'hori_desk', 3, hatNow()); startGameTimer(); return; }
   const colors = ['orange', 'blue', 'green'];
   const keys = ['A', 'B', 'C'];
   // Случайный порядок вариантов (Fisher-Yates): правильный ответ каждый раз в случайной позиции.
@@ -1180,6 +1203,7 @@ function showResult(kind, opts = {}) {
   ov.classList.toggle('win', win);
   ov.classList.toggle('lose', !win);
   ov.classList.remove('hidden');
+  pushScreen(window.history, { screen: 'game', overlay: 'result' }); // экран победы/поражения = шаг истории (без дублей)
   els('resultTitle').textContent = t(info.titleKey);
   const petBox = els('resultPet');
   petBox.classList.toggle('happy', win);
@@ -1722,8 +1746,10 @@ renderPetBubble();
 updateFrBadge();
 
 if (S.onboarded) {
-  gotoScreen('home');
+  replaceScreen(window.history, { screen: 'home' });
+  gotoScreen('home', { fromHistory: true });
 } else {
+  replaceScreen(window.history, { screen: 'audience' });
   showAudience();
 }
 

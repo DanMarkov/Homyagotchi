@@ -1,5 +1,5 @@
-import { t, tr, getLang, applyStatic } from '../i18n.js?v=55';
-import { moodAvg } from '../core/game.js?v=55';
+import { t, tr, getLang, applyStatic } from '../i18n.js?v=56';
+import { moodAvg } from '../core/game.js?v=56';
 
 /* ===== Генеративные ответы раздела «Помощь» через собственный edge-прокси (Supabase Edge Function,
    open source; альтернативный хост — Cloudflare Worker в worker/). API-ключ и системный промпт
