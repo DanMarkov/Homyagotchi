@@ -112,7 +112,9 @@ test('fix: тема теории ↔ урок: lessonMap в app.js ведёт н
   }
   const topics = ['fingerprint', 'phishing', 'scripts', 'exploits', 'dns'];
   for (const t of topics) assert.ok(map[t], 'тема ' + t + ' замаплена');
-  const lessons = JSON.parse(readFileSync(path.join(ROOT, 'content/lessons.json'), 'utf8'));
+  const w = {};
+  new Function('window', readFileSync(path.join(ROOT, 'content/lessons.js'), 'utf8'))(w);
+  const lessons = w.__LESSONS__;
   const secIds = lessons.courses.find((c) => c.id === 'sec_basics').lessons.map((l) => l.id);
   for (const t of topics) assert.ok(secIds.includes(map[t]), `урок '${map[t]}' для темы '${t}' существует в контенте`);
   assert.equal(map.fingerprint, 'fingerprint', 'fingerprint → fingerprint');
@@ -120,7 +122,7 @@ test('fix: тема теории ↔ урок: lessonMap в app.js ведёт н
   assert.equal(map.exploits, 'exploits', 'exploits → exploits');
   assert.equal(map.dns, 'dns_webrtc', 'dns → dns_webrtc (не passwords/browser)');
   assert.equal(map.phishing, 'phishing', 'phishing → phishing');
-  assert.equal(map.passwords, 'twofa', 'passwords → twofa');
+  assert.equal(map.passwords, 'passwords', 'passwords → passwords (урок про пароли)');
   // новый урок «browser» в контенте с 4 сценами
   const browser = lessons.courses.find((c) => c.id === 'sec_basics').lessons.find((l) => l.id === 'browser');
   assert.ok(browser, 'урок browser есть');
