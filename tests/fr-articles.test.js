@@ -6,7 +6,7 @@ import {
   validateArticles, articleDone, markArticleDone, frState,
   USER_DICT_KEY, loadUserDict, addCustomWord, customWordId, normalizeToken, userWordMap, findWord,
   dueWords, DAY_MS
-} from '../src/core/fr.js?v=60';
+} from '../src/core/fr.js?v=61';
 import { freshState } from '../src/core/store.js';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
@@ -200,7 +200,7 @@ globalThis.localStorage = fakeStorage();
 globalThis.window = { document: docStub };
 globalThis.document = docStub;
 
-const { FrenchUI, frUtterance, sayFr, frSpeechSupported } = await import('../src/ui/french.js?v=60');
+const { FrenchUI, frUtterance, sayFr, frSpeechSupported } = await import('../src/ui/french.js?v=61');
 
 function newUI() {
   const state = freshState();

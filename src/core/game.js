@@ -1,4 +1,4 @@
-import { t, tr } from '../i18n.js?v=60';
+import { t, tr } from '../i18n.js?v=61';
 export function todayStr() { return new Date().toDateString(); }
 
 export function gainXP(state, n) {

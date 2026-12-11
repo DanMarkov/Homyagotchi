@@ -5,7 +5,7 @@ import path from 'node:path';
 import {
   validateDelf, gradeDelfAnswers, timerText, countWords,
   delfSetDone, markDelfSetDone, delfProgress, frState, DELF_READING_MINUTES
-} from '../src/core/fr.js?v=60';
+} from '../src/core/fr.js?v=61';
 import { freshState, migrate, SAVE_VERSION } from '../src/core/store.js';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
@@ -218,7 +218,7 @@ globalThis.localStorage = fakeStorage();
 globalThis.window = { document: docStub };
 globalThis.document = docStub;
 
-const { FrenchUI } = await import('../src/ui/french.js?v=60');
+const { FrenchUI } = await import('../src/ui/french.js?v=61');
 
 let uiRef = null;
 after(() => { try { if (uiRef) uiRef.clearDelfTimer(); } catch (e) {} });
