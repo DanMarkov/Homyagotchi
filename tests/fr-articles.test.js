@@ -6,7 +6,7 @@ import {
   validateArticles, articleDone, markArticleDone, frState,
   USER_DICT_KEY, loadUserDict, addCustomWord, customWordId, normalizeToken, userWordMap, findWord,
   dueWords, DAY_MS
-} from '../src/core/fr.js?v=57';
+} from '../src/core/fr.js?v=58';
 import { freshState } from '../src/core/store.js';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
@@ -193,13 +193,13 @@ globalThis.localStorage = fakeStorage();
 globalThis.window = { document: docStub };
 globalThis.document = docStub;
 
-const { FrenchUI, frUtterance, sayFr, frSpeechSupported } = await import('../src/ui/french.js?v=57');
+const { FrenchUI, frUtterance, sayFr, frSpeechSupported } = await import('../src/ui/french.js?v=58');
 
 function newUI() {
   const state = freshState();
   const toasts = [];
   let persists = 0;
-  const ui = new FrenchUI(WORDS, { units: [] }, ARTICLES, state, {
+  const ui = new FrenchUI(WORDS, { units: [] }, ARTICLES, { sets: [] }, state, {
     toast: (m) => toasts.push(m),
     persist: () => { persists++; },
     storage: fakeStorage()
@@ -343,7 +343,7 @@ test('wiring: index.html грузит articles.js + секция/попап; app
   assert.ok(html.includes('data-i18n="h.fr.audioteksty"'), 'заголовок секции «Аудиотексты»');
   const app = readFileSync(path.join(ROOT, 'src/ui/app.js'), 'utf8');
   assert.ok(app.includes('window.__FR_ARTICLES__'), 'FRA глобал');
-  assert.ok(app.includes('new FrenchUI(FRW, FRU, FRA, S,'), 'articles переданы в FrenchUI');
+  assert.ok(app.includes('new FrenchUI(FRW, FRU, FRA, FRD, S,'), 'articles и delf переданы в FrenchUI');
   const fj = readFileSync(path.join(ROOT, 'src/ui/french.js'), 'utf8');
   assert.ok(fj.includes("slider.min = '0.6'") && fj.includes("slider.max = '1.1'") && fj.includes("slider.step = '0.05'"), 'слайдер 0.6–1.1 шаг 0.05');
   assert.ok(fj.includes('this.speakAll(1.0)') && fj.includes('this.speakAll(0.65)'), 'кнопки 1.0 и 0.65');

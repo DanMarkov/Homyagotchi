@@ -4,15 +4,16 @@
    id слов/уроков стабильные и языконезависимые; fr/ru-пары слов НЕ переводятся через словари интерфейса.
    SRS и награды — в src/core/fr.js. UI-строки — через t() с ключами h.fr.* и j.fr.* из locales.
    Ядро игры (сценарии, магазин, помощь, статистика) не тронуто — модуль аддитивный. */
-import { t, getLang } from '../i18n.js?v=57';
-import { createSprite } from '../render/pixel-sprites.js?v=57';
-import { sfx } from './audio.js?v=57';
-import { gainXP } from '../core/game.js?v=57';
+import { t, getLang } from '../i18n.js?v=58';
+import { createSprite } from '../render/pixel-sprites.js?v=58';
+import { sfx } from './audio.js?v=58';
+import { gainXP } from '../core/game.js?v=58';
 import {
   recordResult, dueWords, lessonDone, markLessonDone, lessonUnlocked,
   applyLessonReward, wordMap, exerciseWordIds, REVIEW_LIMIT, LESSON_HEARTS,
-  frState, articleDone, markArticleDone, loadUserDict, addCustomWord, userWordMap, findWord, normalizeToken
-} from '../core/fr.js?v=57';
+  frState, articleDone, markArticleDone, loadUserDict, addCustomWord, userWordMap, findWord, normalizeToken,
+  delfSetDone, markDelfSetDone, delfProgress, gradeDelfAnswers, timerText, countWords, DELF_READING_MINUTES
+} from '../core/fr.js?v=58';
 
 const els = (id) => document.getElementById(id);
 
@@ -81,10 +82,11 @@ export function sayFr(text, rate = 0.9) {
 
 /* ===== UI модуля ===== */
 export class FrenchUI {
-  constructor(words, units, articles, state, ctx) {
+  constructor(words, units, articles, delf, state, ctx) {
     this.words = words || { words: [] };
     this.units = units || { units: [] };
     this.articles = articles || { articles: [] };
+    this.delf = delf || { sets: [] };
     this.state = state;
     this.ctx = ctx || {}; // { toast, persist, storage? }
     this.storage = ctx && ctx.storage; // для тестов; по умолчанию localStorage (см. loadUserDict)
@@ -117,6 +119,7 @@ export class FrenchUI {
   /* ===== карта модуля (список юнитов и уроков-узлов) ===== */
   renderBrowse() {
     if (this.active && this.active.mode === 'article') { this.renderArticle(); return; } // смена языка внутри статьи
+    if (this.active && this.active.mode === 'delf') { this.renderDelfTask(); return; } // смена языка внутри DELF-сета
     this.active = null;
     const runner = els('frenchRunner');
     const browse = els('frenchBrowse');
@@ -175,6 +178,7 @@ export class FrenchUI {
       map.appendChild(unitEl);
     });
     this.renderArticlesList();
+    this.renderDelfList();
     const artsDone = this.articles.articles.every((a) => articleDone(this.state, a.id));
     if (allDone && artsDone && (this.units.units.length || this.articles.articles.length)) {
       const p = document.createElement('p');
@@ -261,6 +265,7 @@ export class FrenchUI {
 
   backToMap() {
     this.stopSpeaking();
+    this.clearDelfTimer();
     this.closeWordPop();
     this.active = null;
     this.renderBrowse();
@@ -708,12 +713,22 @@ export class FrenchUI {
       rate: 1.0,
       listened: false,
       para: -1,
-      answered: {},      // qi -> { correct, label }
+      answered: {},      // qi -> { val, correct }
+      picks: {},         // qi -> семантический ответ (для gradeDelfAnswers)
+      questions: article.questions,
+      speakText: article.paragraphs,
       correct: 0,
       xp: 0,
       xpAllowed: !articleDone(this.state, article.id), // повтор статьи не начисляет XP повторно
       paraEls: [],
-      slider: null, rateLabel: null
+      slider: null, rateLabel: null,
+      onAllAnswered: null
+    };
+    this.active.onAllAnswered = () => {
+      markArticleDone(this.state, article.id, this.active.correct, article.questions.length);
+      this.save();
+      this.toast(t("j.fr.statya-zavershena", { ok: this.active.correct, n: article.questions.length, xp: this.active.xp }));
+      this.renderArticlesList();
     };
     this.showRunner();
     this.renderArticle();
@@ -811,7 +826,7 @@ export class FrenchUI {
       tr.className = 'fr-transcript';
       tr.id = 'frTranscript';
       a.paraEls = [];
-      a.article.paragraphs.forEach((p, pi) => {
+      a.speakText.forEach((p, pi) => {
         const para = document.createElement('p');
         para.className = 'fr-para';
         para.dataset.pi = String(pi);
@@ -858,7 +873,7 @@ export class FrenchUI {
   /* ===== TTS: последовательное чтение абзацами, текущий подсвечивается ===== */
   speakAll(rate) {
     const a = this.active;
-    if (!a || a.mode !== 'article' || !frVoiceReady()) return false;
+    if (!a || !a.speakText || !frVoiceReady()) return false;
     a.listened = true;
     this.stopSpeaking();
     this.speakParaChain(0, rate);
@@ -867,11 +882,11 @@ export class FrenchUI {
 
   speakParaChain(i, rate) {
     const a = this.active;
-    if (!a || a.mode !== 'article') return;
-    if (i >= a.article.paragraphs.length) { a.para = -1; this.highlightPara(-1); return; }
+    if (!a || !a.speakText) return;
+    if (i >= a.speakText.length) { a.para = -1; this.highlightPara(-1); return; }
     a.para = i;
     this.highlightPara(i);
-    const u = frUtterance(a.article.paragraphs[i], rate);
+    const u = frUtterance(a.speakText[i], rate);
     if (!u) { a.para = -1; this.highlightPara(-1); return; }
     u.onend = () => this.speakParaChain(i + 1, rate);
     u.onerror = () => this.speakParaChain(i + 1, rate); // не падаем на ошибке синтеза
@@ -881,11 +896,11 @@ export class FrenchUI {
   /* «Слушать абзац ещё раз» */
   speakPara(i, rate) {
     const a = this.active;
-    if (!a || a.mode !== 'article' || !frVoiceReady()) return false;
+    if (!a || !a.speakText || !frVoiceReady()) return false;
     this.stopSpeaking();
     a.para = i;
     this.highlightPara(i);
-    const u = frUtterance(a.article.paragraphs[i], rate);
+    const u = frUtterance(a.speakText[i], rate);
     if (!u) return false;
     u.onend = () => { a.para = -1; this.highlightPara(-1); };
     u.onerror = u.onend;
@@ -896,7 +911,7 @@ export class FrenchUI {
   stopSpeaking() {
     if (frSpeechSupported()) { try { window.speechSynthesis.cancel(); } catch (e) { /* ignore */ } }
     const a = this.active;
-    if (a && a.mode === 'article') { a.para = -1; this.highlightPara(-1); }
+    if (a && a.speakText) { a.para = -1; this.highlightPara(-1); }
   }
 
   highlightPara(i) {
@@ -911,13 +926,13 @@ export class FrenchUI {
     title.className = 'fr-questions-title';
     title.textContent = t("j.fr.voprosy");
     box.appendChild(title);
-    a.article.questions.forEach((q, qi) => {
+    a.questions.forEach((q, qi) => {
       const card = document.createElement('div');
       card.className = 'fr-q-card';
       card.dataset.qi = String(qi);
       const label = document.createElement('div');
       label.className = 'fr-q-label';
-      label.textContent = t("j.fr.vopros-iz", { i: qi + 1, n: a.article.questions.length });
+      label.textContent = t("j.fr.vopros-iz", { i: qi + 1, n: a.questions.length });
       card.appendChild(label);
       const qtext = document.createElement('div');
       qtext.className = 'fr-q-text';
@@ -928,11 +943,18 @@ export class FrenchUI {
       let pairs;
       if (q.type === 'truefalse') {
         pairs = [
-          { label: t("j.fr.tf-da"), correct: q.ok === true },
-          { label: t("j.fr.tf-net"), correct: q.ok === false }
+          { label: t("j.fr.tf-da"), val: true, correct: q.ok === true },
+          { label: t("j.fr.tf-net"), val: false, correct: q.ok === false }
+        ];
+      } else if (q.type === 'tf3') {
+        // DELF: Vrai / Faux / Non dit — порядок фиксированный (как на экзамене), ok ∈ {0,1,2}
+        pairs = [
+          { label: t("j.fr.delf-vrai"), val: 0, correct: q.ok === 0 },
+          { label: t("j.fr.delf-faux"), val: 1, correct: q.ok === 1 },
+          { label: t("j.fr.delf-nondit"), val: 2, correct: q.ok === 2 }
         ];
       } else {
-        pairs = q.options.map((label, oi) => ({ label, correct: oi === q.ok }));
+        pairs = q.options.map((label, oi) => ({ label, val: oi, correct: oi === q.ok }));
         for (let i = pairs.length - 1; i > 0; i--) { // Fisher-Yates, правильный помечен флагом
           const j = Math.floor(Math.random() * (i + 1));
           const tmp = pairs[i]; pairs[i] = pairs[j]; pairs[j] = tmp;
@@ -947,9 +969,9 @@ export class FrenchUI {
         if (prev) {
           b.disabled = true;
           if (p.correct) b.classList.add('correct');
-          else if (!prev.correct && p.label === prev.label) b.classList.add('wrong');
+          else if (!prev.correct && p.val === prev.val) b.classList.add('wrong');
         }
-        b.onclick = () => this.answerQuestion(qi, p.correct, b, card);
+        b.onclick = () => this.answerQuestion(qi, p.val, b, card);
         opts.appendChild(b);
       });
       card.appendChild(opts);
@@ -961,11 +983,14 @@ export class FrenchUI {
     });
   }
 
-  answerQuestion(qi, correct, btn, card) {
+  answerQuestion(qi, val, btn, card) {
     const a = this.active;
-    if (!a || a.mode !== 'article' || a.answered[qi]) return;
-    const q = a.article.questions[qi];
-    a.answered[qi] = { correct, label: btn.textContent };
+    if (!a || !a.questions || a.answered[qi]) return;
+    const q = a.questions[qi];
+    const correct = val === q.ok;
+    a.answered[qi] = { val, correct };
+    if (a.picks) a.picks[qi] = val; // семантический ответ для gradeDelfAnswers (DELF)
+    a.correctLast = correct;
     card.querySelectorAll('.fr-q-opt').forEach((b) => {
       b.disabled = true;
       if (b.dataset.correct === '1') b.classList.add('correct');
@@ -979,18 +1004,13 @@ export class FrenchUI {
     }
     if (correct) {
       a.correct++;
-      if (a.xpAllowed) { a.xp++; gainXP(this.state, 1); } // +1 KP за верный, только при первом прохождении
+      if (a.xpAllowed) { a.xp++; gainXP(this.state, 1); } // +1 KP за верный, только при первом прохождении (статьи)
       sfx.correct();
     } else {
       sfx.wrong();
     }
     this.save();
-    if (Object.keys(a.answered).length === a.article.questions.length) {
-      markArticleDone(this.state, a.article.id, a.correct, a.article.questions.length);
-      this.save();
-      this.toast(t("j.fr.statya-zavershena", { ok: a.correct, n: a.article.questions.length, xp: a.xp }));
-      this.renderArticlesList();
-    }
+    if (a.onAllAnswered && Object.keys(a.answered).length === a.questions.length) a.onAllAnswered();
   }
 
   /* ===== попап слова: перевод из словаря или «добавить в словарь» (+ SRS) ===== */
@@ -1055,5 +1075,366 @@ export class FrenchUI {
   closeWordPop() {
     const pop = els('frWordPop');
     if (pop) pop.classList.add('hidden');
+  }
+
+  /* ===== DELF-ТРЕНАЖЁР (content/fr/delf.js) ===== */
+
+  renderDelfList() {
+    const box = els('frenchDelf');
+    if (!box) return;
+    box.innerHTML = '';
+    this.delf.sets.forEach((st) => {
+      const done = delfSetDone(this.state, st.id);
+      const rec = frState(this.state).delf.sets[st.id];
+      const card = document.createElement('button');
+      card.className = 'fr-delf-card' + (done ? ' done' : '');
+      card.dataset.sid = st.id;
+      if (st.color) card.style.setProperty('--delf-color', st.color);
+      const em = document.createElement('span');
+      em.className = 'fr-delf-emoji';
+      em.textContent = st.emoji || '📝';
+      card.appendChild(em);
+      const body = document.createElement('span');
+      body.className = 'fr-delf-body';
+      const title = document.createElement('span');
+      title.className = 'fr-delf-title';
+      title.textContent = this.titleOf(st);
+      body.appendChild(title);
+      const lv = document.createElement('span');
+      lv.className = 'fr-delf-level';
+      lv.textContent = st.level;
+      body.appendChild(lv);
+      const score = document.createElement('span');
+      score.className = 'fr-delf-score';
+      score.textContent = done ? '✓ ' + rec.score + '/' + rec.total : t("j.fr.delf-zadach", { n: st.tasks.length });
+      body.appendChild(score);
+      card.appendChild(body);
+      card.onclick = () => { sfx.click(); this.startDelfSet(st); };
+      box.appendChild(card);
+    });
+  }
+
+  startDelfSet(st) {
+    this.clearDelfTimer();
+    this.active = { mode: 'delf', set: st, idx: 0, results: [], timerId: null, secLeft: 0, timerLabel: null };
+    this.beginDelfTask();
+    this.showRunner();
+  }
+
+  /* подготовка состояния под текущую задачу (вызывается при старте сета и при переходе далее) */
+  beginDelfTask() {
+    const a = this.active;
+    const task = a.set.tasks[a.idx];
+    this.clearDelfTimer(); // таймер reading-задачи не должен тянуться в следующую
+    a.questions = task.questions || [];
+    a.picks = {};
+    a.answered = {};
+    a.correct = 0;
+    a.completed = false;
+    a.speakText = task.type === 'listening' ? (task.audio || []) : null;
+    a.paraEls = [];
+    a.writing = null;
+    a.writingSubmitted = false;
+    a.showModel = false;
+    a.onAllAnswered = task.type === 'writing' ? null : () => this.completeDelfTask(false);
+    if (task.type === 'reading') {
+      a.secLeft = (task.minutes || DELF_READING_MINUTES) * 60;
+      a.timerId = setInterval(() => this.delfTick(), 1000);
+    }
+    this.renderDelfTask();
+  }
+
+  renderDelfTask() {
+    const a = this.active;
+    const box = els('frLesson');
+    if (!a || a.mode !== 'delf' || !box) return;
+    this.stopSpeaking();
+    box.innerHTML = '';
+    const task = a.set.tasks[a.idx];
+
+    /* шапка: назад + сет/уровень + прогресс по задачам */
+    const head = document.createElement('div');
+    head.className = 'fr-delf-head';
+    const back = document.createElement('button');
+    back.className = 'btn btn-ghost fr-back';
+    back.textContent = t("j.fr.k-modulyu");
+    back.onclick = () => { sfx.click(); this.backToMap(); };
+    head.appendChild(back);
+    const title = document.createElement('span');
+    title.className = 'fr-delf-title2';
+    title.textContent = (a.set.emoji ? a.set.emoji + ' ' : '') + this.titleOf(a.set);
+    head.appendChild(title);
+    const lv = document.createElement('span');
+    lv.className = 'fr-delf-level';
+    lv.textContent = a.set.level;
+    if (a.set.color) lv.style.setProperty('--delf-color', a.set.color);
+    head.appendChild(lv);
+    const progWrap = document.createElement('div');
+    progWrap.className = 'fr-prog';
+    progWrap.innerHTML = '<div class="progress-bar"><div class="progress-fill" style="width:' + Math.round(a.idx / a.set.tasks.length * 100) + '%"></div></div>';
+    head.appendChild(progWrap);
+    box.appendChild(head);
+
+    const label = document.createElement('div');
+    label.className = 'fr-delf-task-label';
+    const typeLabel = task.type === 'listening' ? t("j.fr.delf-slushanie") : task.type === 'reading' ? t("j.fr.delf-chtenie") : t("j.fr.delf-pismo");
+    label.textContent = t("j.fr.delf-zadanie-iz", { i: a.idx + 1, n: a.set.tasks.length }) + ' · ' + typeLabel;
+    box.appendChild(label);
+
+    const body = document.createElement('div');
+    body.className = 'fr-delf-body-wrap';
+    box.appendChild(body);
+    if (task.type === 'listening') this.renderDelfListening(body, task, a);
+    else if (task.type === 'reading') this.renderDelfReading(body, task, a);
+    else this.renderDelfWriting(body, task, a);
+  }
+
+  renderDelfListening(body, task, a) {
+    const voiceOk = frVoiceReady();
+    const play = document.createElement('button');
+    play.className = 'btn btn-blue fr-delf-play';
+    play.id = 'frDelfPlay';
+    play.textContent = '▶ ' + t("j.fr.delf-ecouter");
+    play.disabled = !voiceOk;
+    play.onclick = () => this.speakAll(1.0);
+    body.appendChild(play);
+    if (!voiceOk) {
+      const hint = document.createElement('div');
+      hint.className = 'fr-voice-hint';
+      hint.textContent = t("j.fr.net-golosa");
+      body.appendChild(hint);
+    }
+    const wrap = document.createElement('div');
+    wrap.className = 'fr-delf-text';
+    wrap.id = 'frDelfAudio';
+    (task.audio || []).forEach((p, pi) => {
+      const para = document.createElement('p');
+      para.className = 'fr-delf-para';
+      para.dataset.pi = String(pi);
+      para.textContent = p;
+      wrap.appendChild(para);
+      a.paraEls.push(para);
+    });
+    body.appendChild(wrap);
+    this.renderQuestions(body, a);
+  }
+
+  renderDelfReading(body, task, a) {
+    /* таймер обратного отсчёта (12 минут как на экзамене) */
+    const timer = document.createElement('span');
+    timer.className = 'fr-delf-timer' + (a.secLeft <= 60 ? ' low' : '');
+    timer.id = 'frDelfTimer';
+    timer.textContent = '⏱ ' + timerText(a.secLeft);
+    body.appendChild(timer);
+    a.timerLabel = timer;
+    const wrap = document.createElement('div');
+    wrap.className = 'fr-delf-text';
+    wrap.id = 'frDelfText';
+    (task.text || []).forEach((p) => {
+      const para = document.createElement('p');
+      para.className = 'fr-delf-para';
+      para.textContent = p;
+      wrap.appendChild(para);
+    });
+    body.appendChild(wrap);
+    this.renderQuestions(body, a);
+  }
+
+  renderDelfWriting(body, task, a) {
+    if (a.writingSubmitted) { this.renderDelfWritingReview(body, task, a); return; }
+    const prompt = document.createElement('div');
+    prompt.className = 'fr-delf-write-prompt';
+    const pr = document.createElement('span');
+    pr.textContent = task.prompt_ru;
+    prompt.appendChild(pr);
+    const pf = document.createElement('span');
+    pf.className = 'fr-prompt-fr';
+    pf.textContent = task.prompt_fr;
+    prompt.appendChild(pf);
+    body.appendChild(prompt);
+
+    const lab = document.createElement('p');
+    lab.className = 'fr-delf-task-label';
+    lab.textContent = t("j.fr.delf-napishi", { min: task.minWords, max: task.maxWords });
+    body.appendChild(lab);
+
+    const ta = document.createElement('textarea');
+    ta.className = 'fr-delf-ta';
+    ta.id = 'frDelfTa';
+    body.appendChild(ta);
+
+    const count = document.createElement('div');
+    count.className = 'fr-delf-count';
+    count.id = 'frDelfCount';
+    body.appendChild(count);
+    const upd = () => {
+      const n = countWords(ta.value);
+      count.textContent = t("j.fr.delf-slov", { n, min: task.minWords, max: task.maxWords });
+      count.classList.toggle('ok', n >= task.minWords && n <= task.maxWords);
+      count.classList.toggle('bad', n > task.maxWords);
+    };
+    ta.oninput = upd;
+    upd();
+
+    const send = document.createElement('button');
+    send.className = 'btn btn-green btn-block';
+    send.id = 'frDelfSubmit';
+    send.textContent = t("j.fr.delf-otpravit");
+    send.onclick = () => {
+      a.writing = { words: countWords(ta.value), checked: false, unsure: false };
+      a.writingSubmitted = true;
+      sfx.click();
+      this.renderDelfTask();
+    };
+    body.appendChild(send);
+  }
+
+  /* после отправки: чек-лист критериев DELF + модельный ответ + честная самопроверка */
+  renderDelfWritingReview(body, task, a) {
+    const w = a.writing || { words: 0 };
+    const count = document.createElement('div');
+    count.className = 'fr-delf-count' + (w.words >= task.minWords && w.words <= task.maxWords ? ' ok' : '');
+    count.textContent = t("j.fr.delf-slov", { n: w.words, min: task.minWords, max: task.maxWords });
+    body.appendChild(count);
+
+    const crit = document.createElement('div');
+    crit.className = 'fr-delf-criteria';
+    const h = document.createElement('h4');
+    h.textContent = t("j.fr.delf-kriterii");
+    crit.appendChild(h);
+    const ul = document.createElement('ul');
+    const critKeys = ["j.fr.delf-krit-1", "j.fr.delf-krit-2", "j.fr.delf-krit-3", "j.fr.delf-krit-4"];
+    critKeys.forEach((k) => {
+      const li = document.createElement('li');
+      li.textContent = t(k);
+      ul.appendChild(li);
+    });
+    crit.appendChild(ul);
+    body.appendChild(crit);
+
+    const modelBtn = document.createElement('button');
+    modelBtn.className = 'btn btn-ghost';
+    modelBtn.id = 'frDelfModelBtn';
+    modelBtn.textContent = a.showModel ? t("j.fr.delf-model-skryt") : t("j.fr.delf-model");
+    modelBtn.onclick = () => { a.showModel = !a.showModel; sfx.click(); this.renderDelfTask(); };
+    body.appendChild(modelBtn);
+    if (a.showModel) {
+      const model = document.createElement('div');
+      model.className = 'fr-delf-model';
+      model.id = 'frDelfModel';
+      (task.model_fr || []).forEach((p) => {
+        const pe = document.createElement('p');
+        pe.textContent = p;
+        model.appendChild(pe);
+      });
+      body.appendChild(model);
+    }
+
+    const btns = document.createElement('div');
+    btns.className = 'fr-delf-btns';
+    const okBtn = document.createElement('button');
+    okBtn.className = 'btn btn-green';
+    okBtn.id = 'frDelfProveril';
+    okBtn.textContent = t("j.fr.delf-proveril");
+    okBtn.onclick = () => this.selfCheck(true);
+    const noBtn = document.createElement('button');
+    noBtn.className = 'btn btn-ghost';
+    noBtn.id = 'frDelfNeUveren';
+    noBtn.textContent = t("j.fr.delf-ne-uveren");
+    noBtn.onclick = () => this.selfCheck(false);
+    btns.appendChild(okBtn);
+    btns.appendChild(noBtn);
+    body.appendChild(btns);
+  }
+
+  selfCheck(checked) {
+    const a = this.active;
+    if (!a || a.mode !== 'delf' || a.completed) return;
+    if (!a.writing) a.writing = { words: 0, checked: false, unsure: false };
+    a.writing.checked = !!checked;
+    a.writing.unsure = !checked;
+    this.toast(t("j.fr.delf-samostoyatelno"));
+    this.completeDelfTask(false);
+  }
+
+  /* тик таймера; по нулю — остановка и автоматическая проверка (неотвеченные = неверные) */
+  delfTick() {
+    const a = this.active;
+    if (!a || a.mode !== 'delf' || !a.timerId) return;
+    a.secLeft = Math.max(0, a.secLeft - 1);
+    if (a.timerLabel) {
+      a.timerLabel.textContent = '⏱ ' + timerText(a.secLeft);
+      a.timerLabel.classList.toggle('low', a.secLeft <= 60);
+    }
+    if (a.secLeft <= 0) {
+      this.clearDelfTimer();
+      this.toast(t("j.fr.delf-vremya-vyshlo"));
+      this.completeDelfTask(true);
+    }
+  }
+
+  clearDelfTimer() {
+    const a = this.active;
+    if (a && a.timerId) { clearInterval(a.timerId); a.timerId = null; }
+  }
+
+  /* завершение задачи: скоринг вопросов (или самопроверка письма) + экран результата + «далее» */
+  completeDelfTask(auto) {
+    const a = this.active;
+    if (!a || a.mode !== 'delf' || a.completed) return;
+    a.completed = true;
+    this.clearDelfTimer();
+    const task = a.set.tasks[a.idx];
+    let result;
+    if (task.type === 'writing') {
+      const w = a.writing || { words: 0, checked: false, unsure: false };
+      result = { type: 'writing', checked: w.checked, unsure: w.unsure, words: w.words };
+    } else {
+      const g = gradeDelfAnswers(a.questions, a.picks);
+      result = { type: task.type, correct: g.correct, total: g.total, auto: !!auto };
+    }
+    a.results[a.idx] = result;
+
+    const box = els('frLesson');
+    if (!box) return;
+    const res = document.createElement('div');
+    res.className = 'fr-delf-result';
+    res.id = 'frDelfResult';
+    if (task.type === 'writing') {
+      res.textContent = t("j.fr.delf-pismo-rez", { n: result.words, status: result.checked ? t("j.fr.delf-status-ok") : t("j.fr.delf-status-net") });
+    } else {
+      res.textContent = t("j.fr.delf-rezultat-zadachi", { ok: result.correct, n: result.total });
+    }
+    box.appendChild(res);
+    const next = document.createElement('button');
+    next.className = 'btn btn-blue btn-block';
+    next.id = 'frDelfNext';
+    next.textContent = a.idx + 1 < a.set.tasks.length ? t("j.fr.delf-dalee") : t("j.fr.delf-zavershit");
+    next.onclick = () => { sfx.click(); this.nextDelfTask(); };
+    box.appendChild(next);
+  }
+
+  nextDelfTask() {
+    const a = this.active;
+    if (!a || a.mode !== 'delf') return;
+    if (a.idx + 1 >= a.set.tasks.length) { this.finishDelfSet(); return; }
+    a.idx++;
+    this.beginDelfTask();
+  }
+
+  finishDelfSet() {
+    const a = this.active;
+    if (!a || a.mode !== 'delf') return;
+    this.clearDelfTimer();
+    let score = 0, total = 0;
+    a.results.forEach((r) => { if (r && r.type !== 'writing') { score += r.correct; total += r.total; } });
+    const wr = a.results.find((r) => r && r.type === 'writing') || null;
+    const writing = wr ? { checked: wr.checked, unsure: wr.unsure, words: wr.words } : null;
+    markDelfSetDone(this.state, a.set.id, score, total, writing ? { writing } : undefined);
+    this.save();
+    this.toast(t("j.fr.delf-set-proyden", { ok: score, n: total }));
+    sfx.correct();
+    this.active = null;
+    this.renderBrowse();
   }
 }

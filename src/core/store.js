@@ -1,5 +1,5 @@
 const SAVE_KEY = 'khomyagochi_pixel';
-const SAVE_VERSION = 9;
+const SAVE_VERSION = 10;
 
 const DEFAULT_STATE = () => ({
   version: SAVE_VERSION,
@@ -20,7 +20,7 @@ const DEFAULT_STATE = () => ({
   onboarded: false,
   notifications: false,
   stats: { correct: 0, total: 0 },
-  fr: { boxes: {}, lessons: {} }, // модуль «Французский»: SRS-боксы и пройденные уроки
+  fr: { boxes: {}, lessons: {}, delf: { sets: {} } }, // модуль «Французский»: SRS-боксы, уроки, прогресс DELF-сетов (статьи — лениво в frState)
   seenEvents: [], // пилот: id встреченных security-событий (счётчик «Сценарии: X из 15»)
   quiz: { pre: null, post: null, postOffered: false }, // пилот: pre/post-тест «Проверь себя», результат { pct, at, byType: { text: {c,t}, spot: {c,t} } }
   pilotCode: '' // пилот: код участника (напр. BGU2027) — в начале выгрузки результатов
@@ -97,6 +97,14 @@ const MIGRATIONS = {
       }
       s.lessons = out;
     }
+    return s;
+  },
+  9: (s) => {
+    s.version = 10;
+    // DELF-тренажёр: прогресс пройденных сетов живёт в fr.delf.sets
+    if (!s.fr || typeof s.fr !== 'object') s.fr = { boxes: {}, lessons: {} };
+    if (!s.fr.delf || typeof s.fr.delf !== 'object') s.fr.delf = { sets: {} };
+    if (!s.fr.delf.sets || typeof s.fr.delf.sets !== 'object') s.fr.delf.sets = {};
     return s;
   }
 };

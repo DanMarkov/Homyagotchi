@@ -1,13 +1,13 @@
-import { initI18n, t, tr, getLang, setLang, onLangChange, applyStatic, LANG_NAMES } from '../i18n.js?v=57';
-import { load, save, wipe } from '../core/store.js?v=57';
-import { tick, petState } from '../core/pet.js?v=57';
-import { gainXP, dayCheck, owns, buy, habitDone, toggleHabit, logMood, answerEvent, moodAvg, eventsForAudience, securityRank, petAlert, useItem, isWifiEvent, itemCount, wifiBuffActive, coldBuffLeft, activeBuffs, satietyTick, applyFood, isSecurityEvent, securityEvents, recordSeenEvent, seenSecurityCount, quizPct, quizModeFor, quizItemType, quizSpotEvent, quizAnswerOk, quizBreakdown, quizTypePct, buildExportText, ROUND_HP, heartStates, roundOver, newRoundStats, introForEvent, isSpotEvent, spotAreas, spotKind, spotAnswer, resultInfo, shuffleOrder, shuffleAnswers } from '../core/game.js?v=57';
-import { pushScreen, replaceScreen, resolvePopState } from '../core/history.js?v=57';
-import { sfx } from './audio.js?v=57';
-import { renderMoodChart, ChatUI, setLastMoodEmoji } from './support.js?v=57';
-import { createSprite } from '../render/pixel-sprites.js?v=57';
-import { FrenchUI, initFrSpeech } from './french.js?v=57';
-import { beginLessonRun, advanceLessonRun, lessonKey, totalProgress, theoryMenuModel } from '../core/lessons.js?v=57';
+import { initI18n, t, tr, getLang, setLang, onLangChange, applyStatic, LANG_NAMES } from '../i18n.js?v=58';
+import { load, save, wipe } from '../core/store.js?v=58';
+import { tick, petState } from '../core/pet.js?v=58';
+import { gainXP, dayCheck, owns, buy, habitDone, toggleHabit, logMood, answerEvent, moodAvg, eventsForAudience, securityRank, petAlert, useItem, isWifiEvent, itemCount, wifiBuffActive, coldBuffLeft, activeBuffs, satietyTick, applyFood, isSecurityEvent, securityEvents, recordSeenEvent, seenSecurityCount, quizPct, quizModeFor, quizItemType, quizSpotEvent, quizAnswerOk, quizBreakdown, quizTypePct, buildExportText, ROUND_HP, heartStates, roundOver, newRoundStats, introForEvent, isSpotEvent, spotAreas, spotKind, spotAnswer, resultInfo, shuffleOrder, shuffleAnswers } from '../core/game.js?v=58';
+import { pushScreen, replaceScreen, resolvePopState } from '../core/history.js?v=58';
+import { sfx } from './audio.js?v=58';
+import { renderMoodChart, ChatUI, setLastMoodEmoji } from './support.js?v=58';
+import { createSprite } from '../render/pixel-sprites.js?v=58';
+import { FrenchUI, initFrSpeech } from './french.js?v=58';
+import { beginLessonRun, advanceLessonRun, lessonKey, totalProgress, theoryMenuModel } from '../core/lessons.js?v=58';
 
 initI18n();
 let CONTENT = tr(window.__CONTENT__, 'c.content');
@@ -17,6 +17,7 @@ let SHOP = tr(window.__SHOP__, 'c.shop');
 const FRW = window.__FR_WORDS__ || { words: [] };
 const FRU = window.__FR_UNITS__ || { units: [] };
 const FRA = window.__FR_ARTICLES__ || { articles: [] }; // аудиотексты (content/fr/articles.js)
+const FRD = window.__FR_DELF__ || { sets: [] }; // DELF-тренажёр (content/fr/delf.js)
 
 const S = load();
 const dailyGoal = CONTENT.dailyGoalXp || 10;
@@ -27,7 +28,7 @@ const $ = (sel) => document.querySelector(sel);
 const $$ = (sel) => document.querySelectorAll(sel);
 
 /* ===== модуль «Французский» (additive: ядро игры не тронуто) ===== */
-const frenchUI = new FrenchUI(FRW, FRU, FRA, S, { toast, persist });
+const frenchUI = new FrenchUI(FRW, FRU, FRA, FRD, S, { toast, persist });
 function updateFrBadge() {
   const b = els('frNote');
   if (!b) return;

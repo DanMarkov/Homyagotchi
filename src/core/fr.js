@@ -2,7 +2,7 @@
    Чистое ядро без DOM — покрывается tests/fr.test.js.
    Контент: content/fr/words.json + content/fr/units.json (id стабильные, языконезависимые).
    Прогресс хранится в state.fr = { boxes: { wordId: { box: 1..5, nextReview: ms } }, lessons: { lessonId: { done, mistakes, at } } } */
-import { addCoins, gainXP, applyFood } from './game.js?v=57';
+import { addCoins, gainXP, applyFood } from './game.js?v=58';
 
 export const DAY_MS = 24 * 3600 * 1000;
 export const BOX_INTERVALS_DAYS = [1, 3, 7, 14, 30]; // box 1..5: правильный ответ → box+1, интервал по box
@@ -14,6 +14,8 @@ export function frState(state) {
   if (!state.fr.boxes) state.fr.boxes = {};
   if (!state.fr.lessons) state.fr.lessons = {};
   if (!state.fr.articles) state.fr.articles = {}; // аудиотексты (ленивая инициализация, без миграции SAVE_VERSION)
+  if (!state.fr.delf || typeof state.fr.delf !== 'object') state.fr.delf = { sets: {} }; // DELF-тренажёр (миграция v9→v10, тут — перестраховка)
+  if (!state.fr.delf.sets) state.fr.delf.sets = {};
   return state.fr;
 }
 
@@ -277,4 +279,120 @@ export function findWord(words, userDict, token) {
   const uw = (userDict || []).find((w) => normalizeToken(w.fr) === norm);
   if (uw) return { word: { id: uw.id, kind: 'word', fr: uw.fr, ru: uw.ru || '', emoji: '📝', custom: true }, custom: true };
   return null;
+}
+
+/* ===== DELF-ТРЕНАЖЁР (content/fr/delf.json) ===== */
+
+export const DELF_READING_MINUTES = 12; // как на экзамене: 12 минут на текст compréhension écrite
+export const DELF_LEVELS = ['B1', 'B2'];
+export const DELF_TASK_TYPES = ['listening', 'reading', 'writing'];
+export const DELF_Q_TYPES = ['choice', 'truefalse', 'tf3']; // tf3 = DELF «Vrai / Faux / Non dit» (3 исхода)
+
+export function delfSetDone(state, setId) {
+  const r = frState(state).delf.sets[setId];
+  return !!(r && r.done);
+}
+
+/* extra: например { writing: { checked, unsure, words } } для expression écrite */
+export function markDelfSetDone(state, setId, score, total, extra, now = Date.now()) {
+  frState(state).delf.sets[setId] = Object.assign({ done: true, score, total, at: now }, extra || {});
+}
+
+export function delfProgress(state, delf) {
+  const sets = (delf && delf.sets) || [];
+  let done = 0;
+  sets.forEach((st) => { if (delfSetDone(state, st.id)) done++; });
+  return { done, total: sets.length, pct: sets.length ? Math.round(done / sets.length * 100) : 0 };
+}
+
+/* ok — семантически верный ответ: индекс option (choice), boolean (truefalse), 0|1|2 (tf3: Vrai/Faux/Non dit).
+   picks[qi] — выбранный семантический ответ; undefined (не отвечено, напр. время вышло) = неверно. */
+export function gradeDelfAnswers(questions, picks) {
+  const qs = questions || [];
+  let correct = 0;
+  qs.forEach((q, i) => {
+    const p = picks ? picks[i] : undefined;
+    if (p !== undefined && p === q.ok) correct++;
+  });
+  return { correct, total: qs.length };
+}
+
+/* mm:ss для таймера обратного отсчёта */
+export function timerText(secLeft) {
+  const s = Math.max(0, Math.floor(secLeft));
+  const m = Math.floor(s / 60);
+  const r = s % 60;
+  return String(m).padStart(2, '0') + ':' + String(r).padStart(2, '0');
+}
+
+/* счётчик слов для expression écrite */
+export function countWords(text) {
+  const s = String(text || '').trim();
+  if (!s) return 0;
+  return s.split(/\s+/).length;
+}
+
+/* Валидация схемы delf.json: сеты (id уникальны, level B1|B2), задачи listening (audio)/reading (text + minutes 5..30)/writing (prompt_fr, model_fr, min/maxWords), вопросы 3..5 на задачу: choice (options 2..5, ok в пределах), truefalse (ok boolean), tf3 (ok ∈ 0..2). Francesco-поля без кириллицы. */
+export function validateDelf(delf) {
+  const errs = [];
+  const list = (delf && delf.sets) || [];
+  if (!list.length) errs.push('delf.json: пустой список sets');
+  const seen = new Set();
+  const checkQuestions = (qs, at) => {
+    if (!Array.isArray(qs) || qs.length < 3 || qs.length > 5) { errs.push(at + ': questions должны быть массивом 3..5'); return; }
+    qs.forEach((q, qi) => {
+      const qa = at + ' q#' + qi;
+      if (!DELF_Q_TYPES.includes(q.type)) { errs.push(qa + ': type должен быть choice|truefalse|tf3, получен ' + JSON.stringify(q.type)); return; }
+      if (!q.q) errs.push(qa + ': нет текста вопроса q');
+      if (!q.tip) errs.push(qa + ': нет разбора tip');
+      if (q.type === 'choice') {
+        // options могут быть и на русском (вопросы для русскоязычного ученика), главное — непустые строки
+        if (!Array.isArray(q.options) || q.options.length < 2 || q.options.length > 5) errs.push(qa + ': options — массив 2..5');
+        else {
+          if (!Number.isInteger(q.ok) || q.ok < 0 || q.ok >= q.options.length) errs.push(qa + ': ok вне диапазона options');
+          q.options.forEach((o, oi) => { if (!String(o).trim()) errs.push(qa + ': пустой option #' + oi); });
+        }
+      } else if (q.type === 'truefalse') {
+        if (typeof q.ok !== 'boolean') errs.push(qa + ': truefalse требует ok: true|false');
+      } else if (!Number.isInteger(q.ok) || q.ok < 0 || q.ok > 2) {
+        errs.push(qa + ': tf3 требует ok ∈ {0,1,2} (Vrai/Faux/Non dit)');
+      }
+    });
+  };
+  const checkFrText = (arr, field, at) => {
+    if (!Array.isArray(arr) || !arr.length) { errs.push(at + ': ' + field + ' пустой'); return; }
+    arr.forEach((p, pi) => { if (!p || typeof p !== 'string' || CYR.test(p)) errs.push(at + ': кириллица/пусто в ' + field + ' #' + pi); });
+  };
+  list.forEach((st, si) => {
+    const at = 'set #' + si + (st && st.id ? ' (' + st.id + ')' : '');
+    if (!st.id) errs.push(at + ': нет id');
+    else if (seen.has(st.id)) errs.push(at + ': дублирующийся id');
+    if (st.id) seen.add(st.id);
+    if (!DELF_LEVELS.includes(st.level)) errs.push(at + ': level должен быть B1|B2, получен ' + JSON.stringify(st.level));
+    if (!st.title_ru) errs.push(at + ': нет title_ru');
+    const tasks = st.tasks || [];
+    if (!tasks.length) errs.push(at + ': нет tasks');
+    const tids = new Set();
+    tasks.forEach((t, ti) => {
+      const ta = at + ' task#' + ti + (t && t.id ? ' (' + t.id + ')' : '');
+      if (!t.id) errs.push(ta + ': нет id');
+      else if (tids.has(t.id)) errs.push(ta + ': дублирующийся id задачи');
+      if (t.id) tids.add(t.id);
+      if (!DELF_TASK_TYPES.includes(t.type)) { errs.push(ta + ': type должен быть listening|reading|writing, получен ' + JSON.stringify(t.type)); return; }
+      if (t.type === 'listening') {
+        checkFrText(t.audio, 'audio', ta);
+        checkQuestions(t.questions, ta);
+      } else if (t.type === 'reading') {
+        checkFrText(t.text, 'text', ta);
+        if (t.minutes !== undefined && (!Number.isInteger(t.minutes) || t.minutes < 5 || t.minutes > 30)) errs.push(ta + ': minutes должен быть 5..30');
+        checkQuestions(t.questions, ta);
+      } else {
+        if (!t.prompt_ru) errs.push(ta + ': нет prompt_ru');
+        if (!t.prompt_fr || CYR.test(t.prompt_fr)) errs.push(ta + ': prompt_fr обязателен и без кириллицы');
+        if (!Number.isInteger(t.minWords) || !Number.isInteger(t.maxWords) || t.minWords < 50 || t.maxWords > 300 || t.minWords >= t.maxWords) errs.push(ta + ': minWords/maxWords — целые 50..300, min < max');
+        checkFrText(t.model_fr, 'model_fr', ta);
+      }
+    });
+  });
+  return errs;
 }
