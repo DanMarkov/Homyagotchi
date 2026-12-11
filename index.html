@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>🐹 Хомягочи</title>
 <link href="https://fonts.googleapis.com/css2?family=Comfortaa:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="src/render/sprites.css?v=60">
+<link rel="stylesheet" href="src/render/sprites.css?v=61">
 <style>
   :root {
     --bg: #cfe9f9;
@@ -1411,6 +1411,39 @@
   .fr-delf-result { text-align: center; font-weight: 800; font-size: 1.05rem; margin: 12px 0; }
   .fr-delf-btns { display: flex; gap: 10px; flex-wrap: wrap; }
   .fr-delf-card, .fr-delf-para { touch-action: manipulation; }
+  /* ===== Тренажёр произношения «Répète» ===== */
+  .fr-sec-desc { color: var(--ink-soft); font-size: .85rem; font-weight: 500; margin: -6px 0 12px; }
+  .fr-speech-card { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; padding: 12px 14px; margin-bottom: 10px; background: #fff; border: 3px solid var(--ink); border-radius: 14px; cursor: pointer; font-family: inherit; box-shadow: 4px 4px 0 rgba(26,58,92,.18); }
+  .fr-speech-card:hover { transform: translate(-1px,-1px); box-shadow: 5px 5px 0 rgba(26,58,92,.18); }
+  .fr-speech-card.done { background: var(--green-soft); }
+  .fr-speech-card, .fr-speech-run { touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+  .fr-speech-status { background: var(--purple); }
+  .fr-speech-pet { display: flex; justify-content: center; margin: 4px 0 12px; }
+  .fr-speech-pet.happy .sprite-hori-head { animation: petJump .45s steps(3) 1; }
+  .fr-speech-pet.sad .sprite-hori-head { animation: sadBob 1.2s steps(2) infinite; filter: grayscale(.55) brightness(.93); }
+  .fr-speech-run { padding: 16px; }
+  .fr-speech-phrase { font-size: 1.3rem; font-weight: 800; overflow-wrap: break-word; margin-bottom: 4px; }
+  .fr-speech-ru { color: var(--ink-soft); font-size: .9rem; margin-bottom: 12px; }
+  .fr-speech-btns { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
+  .fr-speech-btns .btn.recording { background: var(--red); border-color: var(--red-dark); animation: recPulse 1s steps(2) infinite; }
+  @keyframes recPulse { 50% { opacity: .55; } }
+  .fr-speech-echo-note { color: var(--ink-soft); font-size: .85rem; background: var(--blue-soft); border-radius: 10px; padding: 8px 10px; margin-top: 12px; }
+  .fr-speech-result { margin-top: 14px; }
+  .fr-speech-grade { font-family: 'Press Start 2P', monospace; font-size: .68rem; margin-bottom: 8px; overflow-wrap: break-word; }
+  .fr-speech-grade.great { color: var(--green-dark); }
+  .fr-speech-grade.close { color: #b8860b; }
+  .fr-speech-grade.again { color: var(--red-dark); }
+  .fr-speech-cap { font-size: .75rem; font-weight: 700; color: var(--ink-soft); margin-top: 8px; }
+  .fr-speech-words { font-size: 1.02rem; margin: 2px 0 4px; }
+  .fr-w { padding: 1px 5px; border-radius: 6px; }
+  .fr-w-ok { background: var(--green-soft); }
+  .fr-w-bad { background: var(--red-soft); color: var(--red-dark); text-decoration: underline; }
+  .fr-w-heard { background: var(--blue-soft); }
+  @media (max-width: 720px) {
+    .fr-speech-phrase { font-size: 1.08rem; }
+    .fr-speech-btns .btn { flex: 1; min-width: 0; font-size: .85rem; }
+    .fr-sec-desc { font-size: .78rem; }
+  }
   @media (max-width: 720px) {
     .fr-delf-para { font-size: 1rem; padding: 10px 12px; }
     .fr-delf-title2 { font-size: .58rem; }
@@ -1735,6 +1768,9 @@
         <div id="frenchArticles"></div>
         <h3 class="fr-sec-title" data-i18n="h.fr.delf">DELF-ТРЕНАЖЁР</h3>
         <div id="frenchDelf"></div>
+        <h3 class="fr-sec-title" data-i18n="h.fr.repete">RÉPÈTE — ПРОИЗНОШЕНИЕ</h3>
+        <p class="fr-sec-desc" data-i18n="h.fr.repete-desc">Слушай фразу и повторяй вслух: 3 чистых повтора подряд — фраза усвоена 🗣</p>
+        <div id="frenchSpeech"></div>
       </div>
       <div id="frenchRunner" class="hidden">
         <div class="fr-lesson" id="frLesson"></div>
@@ -1949,15 +1985,15 @@
     </div>
   </div>
 
-  <script src="content/config.js?v=60"></script>
-  <script src="content/content.js?v=60"></script>
-  <script src="content/lessons.js?v=60"></script>
-  <script src="content/shop.js?v=60"></script>
-  <script src="content/fr/words.js?v=60"></script>
-  <script src="content/fr/units.js?v=60"></script>
-  <script src="content/fr/articles.js?v=60"></script>
-  <script src="content/fr/delf.js?v=60"></script>
-  <script src="vendor/gsap.min.js?v=60"></script>
-  <script type="module" src="src/ui/app.js?v=60"></script>
+  <script src="content/config.js?v=61"></script>
+  <script src="content/content.js?v=61"></script>
+  <script src="content/lessons.js?v=61"></script>
+  <script src="content/shop.js?v=61"></script>
+  <script src="content/fr/words.js?v=61"></script>
+  <script src="content/fr/units.js?v=61"></script>
+  <script src="content/fr/articles.js?v=61"></script>
+  <script src="content/fr/delf.js?v=61"></script>
+  <script src="vendor/gsap.min.js?v=61"></script>
+  <script type="module" src="src/ui/app.js?v=61"></script>
 </body>
 </html>

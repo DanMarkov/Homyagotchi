@@ -2,7 +2,7 @@
    Чистое ядро без DOM — покрывается tests/fr.test.js.
    Контент: content/fr/words.json + content/fr/units.json (id стабильные, языконезависимые).
    Прогресс хранится в state.fr = { boxes: { wordId: { box: 1..5, nextReview: ms } }, lessons: { lessonId: { done, mistakes, at } } } */
-import { addCoins, gainXP, applyFood } from './game.js?v=60';
+import { addCoins, gainXP, applyFood } from './game.js?v=61';
 
 export const DAY_MS = 24 * 3600 * 1000;
 export const BOX_INTERVALS_DAYS = [1, 3, 7, 14, 30]; // box 1..5: правильный ответ → box+1, интервал по box
@@ -16,6 +16,7 @@ export function frState(state) {
   if (!state.fr.articles) state.fr.articles = {}; // аудиотексты (ленивая инициализация, без миграции SAVE_VERSION)
   if (!state.fr.delf || typeof state.fr.delf !== 'object') state.fr.delf = { sets: {} }; // DELF-тренажёр (миграция v9→v10, тут — перестраховка)
   if (!state.fr.delf.sets) state.fr.delf.sets = {};
+  if (!state.fr.speech || typeof state.fr.speech !== 'object') state.fr.speech = {}; // произношение «Répète» (ленивая инициализация, без миграции SAVE_VERSION)
   return state.fr;
 }
 
@@ -395,4 +396,116 @@ export function validateDelf(delf) {
     });
   });
   return errs;
+}
+
+/* ===== Тренажёр произношения «Répète»: нормализация, Левенштейн, сравнение фраз, SRS-счётчик =====
+   Чистое ядро без DOM. Прогресс хранится в state.fr.speech = { phraseId: { streak, mastered, lastGrade, at } }.
+   Правило: 3 успешных ('great') повтора подряд → mastered 🗣; любая ошибка ('close'/'again') → streak=0, фраза снова в очереди повтора. */
+export const SPEECH_MASTERY_STREAK = 3; // сколько чистых повторов подряд = «усвоена»
+export const SPEECH_GREAT_PCT = 90;      // ✅ «Отлично» при pct >= 90
+export const SPEECH_CLOSE_PCT = 50;      // 🟡 «Почти» при 50..89, ниже — ❌ «Ещё раз»
+
+/* Нормализация для сравнения: lowercase, без диакритики (NFD + combining marks), пунктуация → пробел, схлопнуть пробелы. */
+export function normalizeFrText(s) {
+  return String(s == null ? '' : s)
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .replace(/[^\p{L}\p{N}]+/gu, ' ')
+    .trim()
+    .replace(/\s+/g, ' ');
+}
+
+/* Классическое расстояние Левенштейна между строками (две строки DP). */
+export function levenshtein(a, b) {
+  const s = String(a == null ? '' : a);
+  const t = String(b == null ? '' : b);
+  if (s === t) return 0;
+  if (!s.length) return t.length;
+  if (!t.length) return s.length;
+  let prev = new Array(t.length + 1);
+  for (let j = 0; j <= t.length; j++) prev[j] = j;
+  for (let i = 1; i <= s.length; i++) {
+    const cur = new Array(t.length + 1);
+    cur[0] = i;
+    for (let j = 1; j <= t.length; j++) {
+      const cost = s[i - 1] === t[j - 1] ? 0 : 1;
+      cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + cost);
+    }
+    prev = cur;
+  }
+  return prev[t.length];
+}
+
+/* Порог → оценка: 'great' (✅) / 'close' (🟡) / 'again' (❌). */
+export function speechGrade(pct) {
+  if (pct >= SPEECH_GREAT_PCT) return 'great';
+  if (pct >= SPEECH_CLOSE_PCT) return 'close';
+  return 'again';
+}
+
+/* Сравнение распознанного с целью: совпадение по словам (multiset) + расстояние Левенштейна между нормализованными строками.
+   Возвращает { target, heard, targetWords, heardWords, matched, total, pct, distance, sim, grade, unmatchedTarget }. */
+export function compareSpeech(target, heard) {
+  const tNorm = normalizeFrText(target);
+  const hNorm = normalizeFrText(heard);
+  const targetWords = tNorm ? tNorm.split(' ') : [];
+  const heardWords = hNorm ? hNorm.split(' ') : [];
+  const bag = {};
+  heardWords.forEach((w) => { bag[w] = (bag[w] || 0) + 1; });
+  let matched = 0;
+  const unmatchedTarget = [];
+  targetWords.forEach((w) => {
+    if (bag[w] > 0) { bag[w]--; matched++; } else { unmatchedTarget.push(w); }
+  });
+  const total = targetWords.length;
+  const pct = total ? Math.round((matched / total) * 100) : (tNorm === hNorm ? 100 : 0);
+  const distance = levenshtein(tNorm, hNorm);
+  const maxLen = Math.max(tNorm.length, hNorm.length);
+  const sim = maxLen ? Math.round((1 - distance / maxLen) * 100) : 100;
+  return {
+    target: tNorm, heard: hNorm, targetWords, heardWords,
+    matched, total, pct, distance, sim,
+    grade: speechGrade(pct), unmatchedTarget
+  };
+}
+
+/* Запись результата произношения. 'great' → streak+1 (и mastered при SPEECH_MASTERY_STREAK); иначе streak=0.
+   mastered «липкий»: единожды усвоенная фраза остаётся усвоенной (🗣), но при ошибке streak сбрасывается. */
+export function speechRecord(state, phraseId, grade, now = Date.now()) {
+  const fr = frState(state);
+  const prev = fr.speech[phraseId] || { streak: 0, mastered: false, lastGrade: null, at: 0 };
+  const ok = grade === 'great';
+  const streak = ok ? prev.streak + 1 : 0;
+  const rec = {
+    streak,
+    mastered: !!prev.mastered || (ok && streak >= SPEECH_MASTERY_STREAK),
+    lastGrade: grade,
+    at: now
+  };
+  fr.speech[phraseId] = rec;
+  return rec;
+}
+
+export function speechMastered(state, phraseId) {
+  const r = frState(state).speech[phraseId];
+  return !!(r && r.mastered);
+}
+
+export function speechStreak(state, phraseId) {
+  const r = frState(state).speech[phraseId];
+  return r && r.streak ? r.streak : 0;
+}
+
+/* Очередь повтора: не-усвоенные фразы, сначала те, что дольше всего не пробовали (по at). */
+export function speechQueue(state, phraseIds) {
+  const sp = frState(state).speech;
+  return phraseIds
+    .filter((id) => !speechMastered(state, id))
+    .sort((a, b) => ((sp[a] && sp[a].at) || 0) - ((sp[b] && sp[b].at) || 0));
+}
+
+export function speechProgress(state, phraseIds) {
+  const done = phraseIds.filter((id) => speechMastered(state, id)).length;
+  return { done, total: phraseIds.length, pct: phraseIds.length ? Math.round((done / phraseIds.length) * 100) : 0 };
 }
