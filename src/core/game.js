@@ -1,4 +1,4 @@
-import { t, tr } from '../i18n.js?v=54';
+import { t, tr } from '../i18n.js?v=55';
 export function todayStr() { return new Date().toDateString(); }
 
 export function gainXP(state, n) {
@@ -447,4 +447,23 @@ export function resultInfo(state, ev, kind) {
     rewards: win ? { xp: ev.xp || 5, coins: 10 } : null,
     streak: state.streak || 0,
   };
+}
+
+/* ===== SHUFFLE ANSWERS (Fisher-Yates) ===== */
+/* Случайная перестановка индексов [0..n-1] — общий Fisher-Yates с инъекцией rand (для тестов). */
+export function shuffleOrder(n, rand = Math.random) {
+  const order = [];
+  for (let i = 0; i < n; i++) order.push(i);
+  for (let i = n - 1; i > 0; i--) {
+    const j = Math.floor(rand() * (i + 1));
+    const t = order[i]; order[i] = order[j]; order[j] = t;
+  }
+  return order;
+}
+
+/* Перемешать варианты ответа a и пересчитать индекс правильного ok под новый порядок.
+   Возвращает { a: shuffled, ok: newIdx } — проверка: shuffled[ok] === исходный правильный вариант. */
+export function shuffleAnswers(a, ok, rand = Math.random) {
+  const order = shuffleOrder(a.length, rand);
+  return { a: order.map((i) => a[i]), ok: order.indexOf(ok) };
 }
