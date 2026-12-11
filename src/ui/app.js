@@ -1,11 +1,12 @@
-import { initI18n, t, tr, getLang, setLang, onLangChange, applyStatic, LANG_NAMES } from '../i18n.js?v=50';
-import { load, save, wipe } from '../core/store.js?v=50';
-import { tick, petState } from '../core/pet.js?v=50';
-import { gainXP, dayCheck, owns, buy, habitDone, toggleHabit, logMood, answerEvent, moodAvg, eventsForAudience, securityRank, petAlert, useItem, isWifiEvent, itemCount, wifiBuffActive, coldBuffLeft, activeBuffs, satietyTick, applyFood, isSecurityEvent, securityEvents, recordSeenEvent, seenSecurityCount, quizPct, quizModeFor, quizItemType, quizSpotEvent, quizAnswerOk, quizBreakdown, quizTypePct, buildExportText, ROUND_HP, heartStates, roundOver, newRoundStats, introForEvent, isSpotEvent, spotAreas, spotKind, spotAnswer, resultInfo } from '../core/game.js?v=50';
-import { sfx } from './audio.js?v=50';
-import { renderMoodChart, ChatUI, setLastMoodEmoji } from './support.js?v=50';
-import { createSprite } from '../render/pixel-sprites.js?v=50';
-import { FrenchUI, initFrSpeech } from './french.js?v=50';
+import { initI18n, t, tr, getLang, setLang, onLangChange, applyStatic, LANG_NAMES } from '../i18n.js?v=51';
+import { load, save, wipe } from '../core/store.js?v=51';
+import { tick, petState } from '../core/pet.js?v=51';
+import { gainXP, dayCheck, owns, buy, habitDone, toggleHabit, logMood, answerEvent, moodAvg, eventsForAudience, securityRank, petAlert, useItem, isWifiEvent, itemCount, wifiBuffActive, coldBuffLeft, activeBuffs, satietyTick, applyFood, isSecurityEvent, securityEvents, recordSeenEvent, seenSecurityCount, quizPct, quizModeFor, quizItemType, quizSpotEvent, quizAnswerOk, quizBreakdown, quizTypePct, buildExportText, ROUND_HP, heartStates, roundOver, newRoundStats, introForEvent, isSpotEvent, spotAreas, spotKind, spotAnswer, resultInfo } from '../core/game.js?v=51';
+import { sfx } from './audio.js?v=51';
+import { renderMoodChart, ChatUI, setLastMoodEmoji } from './support.js?v=51';
+import { createSprite } from '../render/pixel-sprites.js?v=51';
+import { FrenchUI, initFrSpeech } from './french.js?v=51';
+import { beginLessonRun, advanceLessonRun } from '../core/lessons.js?v=51';
 
 initI18n();
 let CONTENT = tr(window.__CONTENT__, 'c.content');
@@ -682,7 +683,7 @@ function startLessonByTopic(topicId) {
   els('theoryBrowse').classList.add('hidden');
   els('theoryRunner').classList.remove('hidden');
   const course = LESSONS.courses[0];
-  const lessonMap = { fingerprint: 'phishing', phishing: 'phishing', scripts: 'social', exploits: 'passwords', dns: 'passwords' };
+  const lessonMap = { phishing: 'phishing', fingerprint: 'browser', scripts: 'browser', exploits: 'browser', dns: 'browser' }; // тема↔урок по смыслу (браузерная безопасность — урок «Браузер и приватность»)
   const lessonId = lessonMap[topicId] || 'phishing';
   const lesson = course.lessons.find((l) => l.id === lessonId) || course.lessons[0];
   lessonUI.start(course, lesson, els('lessonRunner'));
@@ -699,7 +700,8 @@ class LessonRunnerUI {
   }
 
   start(course, lesson, container) {
-    this.active = { course, lesson, idx: this.state.lessons[course.id + ':' + lesson.id] || 0, container };
+    const run = beginLessonRun(this.state, course.id, lesson.id); // всегда стартуем с idx: 0, prev — прогресс до запуска
+    this.active = { course, lesson, idx: run.idx, key: run.key, prev: run.prev, gained: 0, container };
     this.showScene();
   }
 
@@ -743,7 +745,7 @@ class LessonRunnerUI {
           fb.className = 'lesson-feedback ' + (i === sc.ok ? 'ok' : 'bad');
           fb.textContent = (i === sc.ok ? t("j.app.verno-2") : t("j.app.oy-2")) + (sc.tip || '');
           container.appendChild(fb);
-          if (i === sc.ok) { sfx.correct(); this.onToast('+5 XP'); }
+          if (i === sc.ok) sfx.correct();
           else sfx.wrong();
           const next = document.createElement('button');
           next.className = 'btn btn-green btn-block';
@@ -758,18 +760,19 @@ class LessonRunnerUI {
   }
 
   advance() {
-    const { course, lesson, idx } = this.active;
+    const { lesson, idx, key, prev } = this.active;
     const sc = lesson.scenes[idx];
-    if (sc.xp) gainXP(this.state, sc.xp);
-    this.state.lessons = this.state.lessons || {};
-    this.state.lessons[course.id + ':' + lesson.id] = idx + 1;
+    const r = advanceLessonRun(this.state, key, idx, lesson.scenes.length, sc, prev, gainXP); // XP за сцену — только если она новая (idx >= prev)
+    this.active.gained += r.awarded;
     this.onSave();
     this.active.idx++;
     this.showScene();
   }
 
   finish() {
-    this.onToast(t("j.app.urok-proyden-10-xp-2"));
+    const { lesson, prev, gained } = this.active;
+    if (prev < lesson.scenes.length) this.onToast(t('j.app.urok-proyden-xp', { xp: gained })); // первое завершение — реально начисленный XP
+    else this.onToast(t('j.app.urok-povtoren')); // повторный проход — без XP
     els('theoryRunner').classList.add('hidden');
     els('theoryBrowse').classList.remove('hidden');
     renderTheory();

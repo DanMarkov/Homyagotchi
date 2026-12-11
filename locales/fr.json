@@ -738,5 +738,20 @@
   "j.stats.type-text": "📄 Repérer la fraude dans un texte",
   "j.stats.type-spot": "🎯 Trouver le danger dans la scène",
   "j.stats.recog-type-pp": "{label} : {pre} → {post}",
-  "j.stats.recog-type": "{label} : {pct} %"
+  "j.stats.recog-type": "{label} : {pct} %",
+  "c.lessons.courses.sec_basics.lessons.browser.title": "Navigateur et vie privée",
+  "c.lessons.courses.sec_basics.lessons.browser.scenes.0.text": "Le navigateur est ton outil principal : les scripts malveillants des sites peuvent voler tes données et t’espionner. Mets à jour le navigateur et les extensions — les vulnérabilités (exploits) sont corrigées par des patchs.",
+  "c.lessons.courses.sec_basics.lessons.browser.scenes.1.q": "Un site te demande « d’installer une extension pour voir la vidéo ». Que faire ?",
+  "c.lessons.courses.sec_basics.lessons.browser.scenes.1.a.0": "L’installer — la vidéo avant tout",
+  "c.lessons.courses.sec_basics.lessons.browser.scenes.1.a.1": "Refuser : les vrais services n’exigent pas d’extension pour lire une vidéo",
+  "c.lessons.courses.sec_basics.lessons.browser.scenes.1.a.2": "L’installer et désactiver l’antivirus",
+  "c.lessons.courses.sec_basics.lessons.browser.scenes.1.tip": "Les fraudeurs se déguisent en « lecteur vidéo ». N’installe les extensions que depuis le magasin officiel du navigateur.",
+  "c.lessons.courses.sec_basics.lessons.browser.scenes.2.text": "Vie privée : les sites collectent une empreinte numérique (fingerprint), et les requêtes DNS et WebRTC peuvent révéler ton IP même derrière un VPN. Désactive les permissions inutiles dans les réglages du navigateur.",
+  "c.lessons.courses.sec_basics.lessons.browser.scenes.3.q": "Pourquoi mettre à jour le navigateur ?",
+  "c.lessons.courses.sec_basics.lessons.browser.scenes.3.a.0": "Pour avoir de nouveaux fonds d’écran",
+  "c.lessons.courses.sec_basics.lessons.browser.scenes.3.a.1": "Parce que les mises à jour corrigent les failles exploitées par les fraudeurs",
+  "c.lessons.courses.sec_basics.lessons.browser.scenes.3.a.2": "Un navigateur ne se met jamais à jour",
+  "c.lessons.courses.sec_basics.lessons.browser.scenes.3.tip": "Active la mise à jour automatique du navigateur — c’est une protection gratuite contre les exploits.",
+  "j.app.urok-proyden-xp": "🎓 Leçon terminée ! +{xp} XP",
+  "j.app.urok-povtoren": "🔁 Leçon relue — les XP ont déjà été gagnés"
 }

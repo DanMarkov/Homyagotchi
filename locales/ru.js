@@ -739,5 +739,20 @@ export default {
  "j.stats.type-text": "📄 Узнавание ловушки в тексте",
  "j.stats.type-spot": "🎯 Поиск ловушки в сцене",
  "j.stats.recog-type-pp": "{label}: {pre} → {post}",
- "j.stats.recog-type": "{label}: {pct}"
+ "j.stats.recog-type": "{label}: {pct}",
+ "c.lessons.courses.sec_basics.lessons.browser.title": "Браузер и приватность",
+ "c.lessons.courses.sec_basics.lessons.browser.scenes.0.text": "Браузер — главный инструмент: вредоносные скрипты на сайтах могут красть данные и следить за тобой. Обновляй браузер и расширения — уязвимости (exploits) закрывают патчами.",
+ "c.lessons.courses.sec_basics.lessons.browser.scenes.1.q": "Сайт просит «установить расширение, чтобы посмотреть видео». Что делать?",
+ "c.lessons.courses.sec_basics.lessons.browser.scenes.1.a.0": "Установить — видео важнее",
+ "c.lessons.courses.sec_basics.lessons.browser.scenes.1.a.1": "Отказаться: настоящие сервисы не требуют расширений для просмотра видео",
+ "c.lessons.courses.sec_basics.lessons.browser.scenes.1.a.2": "Установить и отключить антивирус",
+ "c.lessons.courses.sec_basics.lessons.browser.scenes.1.tip": "Мошенники маскируются под «видеоплеер». Расширения ставь только из официального магазина браузера.",
+ "c.lessons.courses.sec_basics.lessons.browser.scenes.2.text": "Приватность: сайты собирают цифровой отпечаток (fingerprint), а DNS-запросы и WebRTC могут выдать твой IP даже за VPN. В настройках браузера отключи лишние разрешения.",
+ "c.lessons.courses.sec_basics.lessons.browser.scenes.3.q": "Зачем обновлять браузер?",
+ "c.lessons.courses.sec_basics.lessons.browser.scenes.3.a.0": "Чтобы появились новые обои",
+ "c.lessons.courses.sec_basics.lessons.browser.scenes.3.a.1": "Потому что обновления закрывают уязвимости, которыми пользуются мошенники",
+ "c.lessons.courses.sec_basics.lessons.browser.scenes.3.a.2": "Браузер вообще не надо обновлять",
+ "c.lessons.courses.sec_basics.lessons.browser.scenes.3.tip": "Включи автообновление браузера — это бесплатная защита от эксплойтов.",
+ "j.app.urok-proyden-xp": "🎓 Урок пройден! +{xp} XP",
+ "j.app.urok-povtoren": "🔁 Урок пройден ещё раз — XP за него уже получен"
 };

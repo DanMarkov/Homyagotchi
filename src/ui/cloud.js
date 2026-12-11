@@ -1,5 +1,5 @@
-import { t } from '../i18n.js?v=50';
-import { isCloudConfigured, initAuth, signIn, signUp, signOut, cloudSave, cloudLoad, getSession } from '../core/cloud.js?v=4';
+import { t } from '../i18n.js?v=51';
+import { isCloudConfigured, initAuth, signIn, signUp, signOut, cloudSave, cloudLoad, getSession } from '../core/cloud.js?v=51';
 
 export class CloudUI {
   constructor({ state, onSave, onLog, onRender }) {
