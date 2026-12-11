@@ -4,13 +4,13 @@
    id слов/уроков стабильные и языконезависимые; fr/ru-пары слов НЕ переводятся через словари интерфейса.
    SRS и награды — в src/core/fr.js. UI-строки — через t() с ключами h.fr.* и j.fr.* из locales.
    Ядро игры (сценарии, магазин, помощь, статистика) не тронуто — модуль аддитивный. */
-import { t, getLang } from '../i18n.js?v=53';
-import { createSprite } from '../render/pixel-sprites.js?v=53';
-import { sfx } from './audio.js?v=53';
+import { t, getLang } from '../i18n.js?v=54';
+import { createSprite } from '../render/pixel-sprites.js?v=54';
+import { sfx } from './audio.js?v=54';
 import {
   recordResult, dueWords, lessonDone, markLessonDone, lessonUnlocked,
   applyLessonReward, wordMap, exerciseWordIds, REVIEW_LIMIT, LESSON_HEARTS
-} from '../core/fr.js?v=53';
+} from '../core/fr.js?v=54';
 
 const els = (id) => document.getElementById(id);
 

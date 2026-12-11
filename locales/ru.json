@@ -346,7 +346,7 @@
   "h.sytost-homyaka": "сытость Хомяка",
   "h.teoriya": "ТЕОРИЯ",
   "h.teoriya-2": "ТЕОРИЯ",
-  "h.teoriya-bezopasnost-brauzerov": "ТЕОРИЯ: БЕЗОПАСНОСТЬ БРАУЗЕРОВ",
+  "h.teoriya-bezopasnost-brauzerov": "ТЕОРИЯ",
   "h.title": "🐹 Хомягочи",
   "h.tvoya-nedelya": "📈 ТВОЯ НЕДЕЛЯ",
   "h.u-vas-otkrylsya-novyy": "У вас открылся новый раздел теории",
@@ -935,5 +935,7 @@
   "c.lessons.courses.soft_skills.lessons.study_science.scenes.2.q": "Почему карточки работают?",
   "c.lessons.courses.soft_skills.lessons.study_science.scenes.2.tip": "Тот же принцип — в модулях SRS приложений вроде Anki. Забывание + повторение = крепкая память.",
   "c.lessons.courses.soft_skills.lessons.study_science.scenes.3.text": "Формула сессии: план по темам → вспоминание вслух → повторение с интервалами → сон. Скромно, скучно, работает.",
-  "c.lessons.courses.soft_skills.lessons.study_science.title": "Учись по науке"
+  "c.lessons.courses.soft_skills.lessons.study_science.title": "Учись по науке",
+  "j.app.teoriya-progress": "Уроков пройдено: {done}/{total} ({pct}%)",
+  "j.app.teoriya-kurs-opisanie": "Курс «{title}»: пройдено {done} из {total}. Выбери урок в списке слева."
 }

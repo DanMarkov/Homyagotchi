@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>🐹 Хомягочи</title>
 <link href="https://fonts.googleapis.com/css2?family=Comfortaa:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="src/render/sprites.css?v=53">
+<link rel="stylesheet" href="src/render/sprites.css?v=54">
 <style>
   :root {
     --bg: #cfe9f9;
@@ -691,6 +691,51 @@
   .theory-content h3 { font-family: 'Comfortaa', 'Nunito', sans-serif; font-size: .65rem; margin-bottom: 16px; }
   .theory-content p { line-height: 1.7; color: var(--ink-soft); font-size: 1.1rem; font-weight: 500; margin-bottom: 14px; }
   .theory-pet { align-self: end; }
+  .theory-progress {
+    margin-left: auto;
+    font-family: 'Nunito', sans-serif;
+    font-size: .72rem;
+    font-weight: 700;
+    color: var(--ink-soft);
+    background: var(--blue-soft);
+    border: 2px solid var(--blue-dark);
+    border-radius: 999px;
+    padding: 4px 12px;
+    white-space: nowrap;
+  }
+  .theory-course {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 12px; cursor: pointer;
+    font-size: 1rem; font-weight: 700;
+    border: 2px solid transparent; border-radius: 10px;
+    margin-bottom: 2px;
+  }
+  .theory-course:hover { background: var(--blue-soft); }
+  .theory-course.active { background: var(--blue-soft); border-color: var(--blue-dark); }
+  .theory-course .tt-icon {
+    width: 32px; height: 32px;
+    border: 2px solid var(--line);
+    background: #eef2f7;
+    display: flex; align-items: center; justify-content: center;
+    font-size: .9rem; flex-shrink: 0;
+  }
+  .theory-course .tc-name { flex: 1; min-width: 0; overflow-wrap: break-word; }
+  .theory-course .tc-prog {
+    margin-left: auto; flex-shrink: 0;
+    font-size: .68rem; font-weight: 800; color: #fff;
+    background: var(--ink); border-radius: 999px; padding: 2px 8px;
+  }
+  .theory-lessons { display: flex; flex-direction: column; gap: 2px; margin: 2px 0 10px 16px; }
+  .theory-lesson {
+    display: flex; align-items: center; gap: 8px;
+    padding: 6px 10px; border-radius: 8px; cursor: pointer;
+    font-size: .92rem; color: var(--ink-soft);
+  }
+  .theory-lesson:hover { background: var(--blue-soft); color: var(--ink); }
+  .theory-lesson.active { background: var(--blue-soft); color: var(--ink); font-weight: 700; }
+  .theory-lesson.done { color: var(--green-dark); }
+  .theory-lesson .tl-check { font-weight: 800; min-width: 18px; text-align: center; flex-shrink: 0; }
+  .theory-lesson .tl-name { min-width: 0; overflow-wrap: break-word; }
 
   .lesson-runner {
     background: var(--card);
@@ -1363,7 +1408,7 @@
     /* i18n: FR/EN длиннее RU — все подписи переносятся, ничего не обрезается и не вылезает за экран */
     .btn, .ni-label, .room-action-btn, .room-side-btn, .room-btn-theory, .room-btn-settings, .ra-text,
     .chat-chip, .shop-item .btn, .shop-item .s-name, .shop-item .s-effect, .game-answer, .lesson-answer,
-    .todo-text, .theory-topic, .gb-title, .stat-chip, .buff-chip b, .lang-btn, .audience-card {
+    .todo-text, .theory-topic, .theory-course, .theory-lesson, .theory-progress, .gb-title, .stat-chip, .buff-chip b, .lang-btn, .audience-card {
       overflow-wrap: break-word; word-break: normal; white-space: normal; max-width: 100%;
     }
     .btn { font-size: .85rem; padding: 12px 14px; }
@@ -1618,7 +1663,8 @@
     <div class="screen" id="screen-theory">
       <div class="screen-title">
         <span class="t-icon" style="background:var(--blue-soft)">📚</span>
-        <span data-i18n="h.teoriya-bezopasnost-brauzerov" id="theoryTitle">ТЕОРИЯ: БЕЗОПАСНОСТЬ БРАУЗЕРОВ</span>
+        <span data-i18n="h.teoriya-bezopasnost-brauzerov" id="theoryTitle">ТЕОРИЯ</span>
+        <span class="theory-progress" id="theoryProgress"></span>
       </div>
       <div id="theoryBrowse">
         <div class="theory-layout">
@@ -1803,13 +1849,13 @@
     </div>
   </div>
 
-  <script src="content/config.js?v=53"></script>
-  <script src="content/content.js?v=53"></script>
-  <script src="content/lessons.js?v=53"></script>
-  <script src="content/shop.js?v=53"></script>
-  <script src="content/fr/words.js?v=53"></script>
-  <script src="content/fr/units.js?v=53"></script>
-  <script src="vendor/gsap.min.js?v=53"></script>
-  <script type="module" src="src/ui/app.js?v=53"></script>
+  <script src="content/config.js?v=54"></script>
+  <script src="content/content.js?v=54"></script>
+  <script src="content/lessons.js?v=54"></script>
+  <script src="content/shop.js?v=54"></script>
+  <script src="content/fr/words.js?v=54"></script>
+  <script src="content/fr/units.js?v=54"></script>
+  <script src="vendor/gsap.min.js?v=54"></script>
+  <script type="module" src="src/ui/app.js?v=54"></script>
 </body>
 </html>

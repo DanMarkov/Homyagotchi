@@ -347,7 +347,7 @@ export default {
  "h.sytost-homyaka": "Homyak's satiety",
  "h.teoriya": "THEORY",
  "h.teoriya-2": "THEORY",
- "h.teoriya-bezopasnost-brauzerov": "THEORY: BROWSER SAFETY",
+ "h.teoriya-bezopasnost-brauzerov": "THEORY",
  "h.title": "🐹 Хомягочи",
  "h.tvoya-nedelya": "📈 YOUR WEEK",
  "h.u-vas-otkrylsya-novyy": "A new theory section is unlocked for you",
@@ -936,5 +936,7 @@ export default {
  "c.lessons.courses.soft_skills.lessons.study_science.scenes.2.q": "Why do flashcards work?",
  "c.lessons.courses.soft_skills.lessons.study_science.scenes.2.tip": "Same principle as in the SRS modules of apps like Anki. Forgetting + repetition = solid memory.",
  "c.lessons.courses.soft_skills.lessons.study_science.scenes.3.text": "Session formula: plan by topic, recall out loud, spaced repetition, sleep. Modest, boring, works.",
- "c.lessons.courses.soft_skills.lessons.study_science.title": "Study scientifically"
+ "c.lessons.courses.soft_skills.lessons.study_science.title": "Study scientifically",
+ "j.app.teoriya-progress": "Lessons completed: {done}/{total} ({pct}%)",
+ "j.app.teoriya-kurs-opisanie": "Course '{title}': {done} of {total} completed. Pick a lesson in the list on the left."
 };

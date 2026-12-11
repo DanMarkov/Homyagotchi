@@ -347,7 +347,7 @@ export default {
  "h.sytost-homyaka": "satiété d'Homi",
  "h.teoriya": "THÉORIE",
  "h.teoriya-2": "THÉORIE",
- "h.teoriya-bezopasnost-brauzerov": "THÉORIE : SÉCURITÉ DES NAVIGATEURS",
+ "h.teoriya-bezopasnost-brauzerov": "THÉORIE",
  "h.title": "🐹 Хомягочи",
  "h.tvoya-nedelya": "📈 TA SEMAINE",
  "h.u-vas-otkrylsya-novyy": "Une nouvelle section de théorie est débloquée pour toi",
@@ -936,5 +936,7 @@ export default {
  "c.lessons.courses.soft_skills.lessons.study_science.scenes.2.q": "Pourquoi les fiches fonctionnent-elles ?",
  "c.lessons.courses.soft_skills.lessons.study_science.scenes.2.tip": "Même principe que dans les modules SRS d'applications comme Anki. Oubli + répétition = mémoire solide.",
  "c.lessons.courses.soft_skills.lessons.study_science.scenes.3.text": "Formule de session : plan par thème, récitation à voix haute, répétition espacée, sommeil. Modeste, ennuyeux, ça marche.",
- "c.lessons.courses.soft_skills.lessons.study_science.title": "Étudie scientifiquement"
+ "c.lessons.courses.soft_skills.lessons.study_science.title": "Étudie scientifiquement",
+ "j.app.teoriya-progress": "Leçons terminées : {done}/{total} ({pct}%)",
+ "j.app.teoriya-kurs-opisanie": "Cours « {title} » : {done} sur {total} terminé(s). Choisis une leçon dans la liste à gauche."
 };

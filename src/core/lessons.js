@@ -51,3 +51,17 @@ export function advanceLessonRun(state, key, sceneIdx, totalScenes, scene, prev,
   const completed = lessonProgress(state, key) >= totalScenes;
   return { awarded: award, completed, firstTime: completed && before < totalScenes };
 }
+
+/* Динамическое меню теории: модель «курсы → уроки» с прогрессом (чистая ф-я, покрыта тестами) */
+export function theoryMenuModel(state, courses) {
+  return (courses || []).map((c) => {
+    const p = courseProgress(state, c);
+    return {
+      id: c.id, emoji: c.emoji, title: c.title, color: c.color, progress: p,
+      lessons: (c.lessons || []).map((l, i) => {
+        const prog = lessonProgress(state, lessonKey(c.id, l.id));
+        return { id: l.id, title: l.title, idx: i, scenes: l.scenes.length, done: prog >= l.scenes.length, started: prog > 0 };
+      })
+    };
+  });
+}
