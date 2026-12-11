@@ -5,7 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { courseProgress, totalProgress, lessonKey } from '../src/core/lessons.js';
 import { freshState } from '../src/core/store.js';
-import { t, tr, setLang } from '../src/i18n.js?v=53';
+import { t, tr, setLang } from '../src/i18n.js?v=54';
 import RU_JSON from '../locales/ru.json' with { type: 'json' };
 import EN_JSON from '../locales/en.json' with { type: 'json' };
 import FR_JSON from '../locales/fr.json' with { type: 'json' };
@@ -109,33 +109,10 @@ test('courseProgress/totalProgress считают новые уроки (все�
   assert.equal(totalProgress(s, LESSONS.courses).done, 2);
 });
 
-test('lessonMap в app.js: каждая тема теории ведёт на СВОЙ урок (fingerprint→fingerprint, scripts→malware, exploits→exploits, dns→dns_webrtc, phishing→phishing, passwords→twofa)', () => {
+test('theory menu: lessonMap/THEORY_TOPICS удалены, LESSON_INTRO на месте (подробно — в theory-menu.test.js)', () => {
   const app = readFileSync(path.join(ROOT, 'src/ui/app.js'), 'utf8');
-  const m = app.match(/const lessonMap = \{([^}]+)\}/);
-  assert.ok(m, 'lessonMap найден');
-  const map = {};
-  for (const pair of m[1].split(',')) {
-    const [k, v] = pair.split(':').map((x) => x.trim().replace(/'/g, ''));
-    if (k && v) map[k] = v;
-  }
-  assert.deepEqual(map, {
-    fingerprint: 'fingerprint',
-    phishing: 'phishing',
-    scripts: 'malware',
-    exploits: 'exploits',
-    dns: 'dns_webrtc',
-    passwords: 'passwords',
-  });
-  const secIds = courseById('sec_basics').lessons.map((l) => l.id);
-  for (const [topic, lid] of Object.entries(map)) {
-    assert.ok(secIds.includes(lid), `тема ${topic} → урок '${lid}' существует в sec_basics`);
-  }
-  // темы экрана теории все покрыты маппингом
-  const topicsM = app.match(/const THEORY_TOPICS = \[([\s\S]*?)\n\];/);
-  assert.ok(topicsM);
-  for (const tm of topicsM[1].matchAll(/id: '([^']+)'/g)) {
-    assert.ok(map[tm[1]], `тема ${tm[1]} есть в lessonMap`);
-  }
+  assert.ok(!app.includes('lessonMap') && !app.includes('THEORY_TOPICS'), 'меню теории теперь динамическое (из LESSONS.courses)');
+  assert.ok(app.includes('const LESSON_INTRO = {'), 'intro-тексты 5 уроков сохранены');
 });
 
 test('плашка «новый раздел теории» (updateRoomNote в app.js) считает уроки через lessonKey, а не ключи сохранения', () => {
@@ -143,7 +120,7 @@ test('плашка «новый раздел теории» (updateRoomNote в a
   const fn = app.slice(app.indexOf('function updateRoomNote'), app.indexOf('const TOOL_BG'));
   assert.ok(fn.includes('lessonKey(c.id, l.id)'), 'уроки считаются по lessonKey(course.id, lesson.id)');
   assert.ok(!fn.includes('Object.keys(S.lessons'), 'не считает сырые ключи сохранения (там ещё :done)');
-  assert.ok(app.includes("import { beginLessonRun, advanceLessonRun, lessonKey }"), 'lessonKey импортирован в app.js');
+  assert.ok(/import \{[^}]*\blessonKey\b[^}]*\} from '\.\.\/core\/lessons\.js/.test(app), 'lessonKey импортирован в app.js');
 });
 
 test('рендер новой сцены: tr() + t() отдают локализованный вопрос (ru/en/fr) — как LessonRunnerUI.showScene', () => {

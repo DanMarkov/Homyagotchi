@@ -1,12 +1,12 @@
-import { initI18n, t, tr, getLang, setLang, onLangChange, applyStatic, LANG_NAMES } from '../i18n.js?v=53';
-import { load, save, wipe } from '../core/store.js?v=53';
-import { tick, petState } from '../core/pet.js?v=53';
-import { gainXP, dayCheck, owns, buy, habitDone, toggleHabit, logMood, answerEvent, moodAvg, eventsForAudience, securityRank, petAlert, useItem, isWifiEvent, itemCount, wifiBuffActive, coldBuffLeft, activeBuffs, satietyTick, applyFood, isSecurityEvent, securityEvents, recordSeenEvent, seenSecurityCount, quizPct, quizModeFor, quizItemType, quizSpotEvent, quizAnswerOk, quizBreakdown, quizTypePct, buildExportText, ROUND_HP, heartStates, roundOver, newRoundStats, introForEvent, isSpotEvent, spotAreas, spotKind, spotAnswer, resultInfo } from '../core/game.js?v=53';
-import { sfx } from './audio.js?v=53';
-import { renderMoodChart, ChatUI, setLastMoodEmoji } from './support.js?v=53';
-import { createSprite } from '../render/pixel-sprites.js?v=53';
-import { FrenchUI, initFrSpeech } from './french.js?v=53';
-import { beginLessonRun, advanceLessonRun, lessonKey } from '../core/lessons.js?v=53';
+import { initI18n, t, tr, getLang, setLang, onLangChange, applyStatic, LANG_NAMES } from '../i18n.js?v=54';
+import { load, save, wipe } from '../core/store.js?v=54';
+import { tick, petState } from '../core/pet.js?v=54';
+import { gainXP, dayCheck, owns, buy, habitDone, toggleHabit, logMood, answerEvent, moodAvg, eventsForAudience, securityRank, petAlert, useItem, isWifiEvent, itemCount, wifiBuffActive, coldBuffLeft, activeBuffs, satietyTick, applyFood, isSecurityEvent, securityEvents, recordSeenEvent, seenSecurityCount, quizPct, quizModeFor, quizItemType, quizSpotEvent, quizAnswerOk, quizBreakdown, quizTypePct, buildExportText, ROUND_HP, heartStates, roundOver, newRoundStats, introForEvent, isSpotEvent, spotAreas, spotKind, spotAnswer, resultInfo } from '../core/game.js?v=54';
+import { sfx } from './audio.js?v=54';
+import { renderMoodChart, ChatUI, setLastMoodEmoji } from './support.js?v=54';
+import { createSprite } from '../render/pixel-sprites.js?v=54';
+import { FrenchUI, initFrSpeech } from './french.js?v=54';
+import { beginLessonRun, advanceLessonRun, lessonKey, totalProgress, theoryMenuModel } from '../core/lessons.js?v=54';
 
 initI18n();
 let CONTENT = tr(window.__CONTENT__, 'c.content');
@@ -639,55 +639,94 @@ els('btnAddHabit').addEventListener('click', () => {
 });
 
 /* ============ THEORY ============ */
-const THEORY_TOPICS = [
-  { id: 'fingerprint', icon: '🔍', get name() { return t("j.app.tsifrovoy-otpechatok-2"); }, danger: false, get text() { return t("j.app.sayty-sobirayut-unikalnye-dannye-2"); } },
-  { id: 'phishing', icon: '🛡️', get name() { return t("j.app.fishing-i-moshennichestvo-2"); }, danger: false, get text() { return t("j.app.fishing-kogda-moshenniki-pritvoryayutsya-2"); } },
-  { id: 'scripts', icon: '⚠️', get name() { return t("j.app.vredonosnye-skripty-2"); }, danger: true, get text() { return t("j.app.vredonosnye-skripty-mogut-krast-2"); } },
-  { id: 'exploits', icon: '➕', get name() { return t("j.app.eksployty-2"); }, danger: false, get text() { return t("j.app.eksployty-eto-ispolzovanie-uyazvimostey-2"); } },
-  { id: 'dns', icon: '🌐', get name() { return t("j.app.dns-i-webrtc-2"); }, danger: false, get text() { return t("j.app.dns-zaprosy-i-webrtc-2"); } }
-];
+/* Меню «РАЗДЕЛЫ» строится динамически из LESSONS.courses (content/lessons.js) —
+   все курсы и уроки видны в UI. Intro-тексты прежних 5 тем сохранены в LESSON_INTRO. */
+const LESSON_INTRO = {
+  fingerprint: { get name() { return t("j.app.tsifrovoy-otpechatok-2"); }, get text() { return t("j.app.sayty-sobirayut-unikalnye-dannye-2"); } },
+  phishing: { get name() { return t("j.app.fishing-i-moshennichestvo-2"); }, get text() { return t("j.app.fishing-kogda-moshenniki-pritvoryayutsya-2"); } },
+  malware: { get name() { return t("j.app.vredonosnye-skripty-2"); }, get text() { return t("j.app.vredonosnye-skripty-mogut-krast-2"); } },
+  exploits: { get name() { return t("j.app.eksployty-2"); }, get text() { return t("j.app.eksployty-eto-ispolzovanie-uyazvimostey-2"); } },
+  dns_webrtc: { get name() { return t("j.app.dns-i-webrtc-2"); }, get text() { return t("j.app.dns-zaprosy-i-webrtc-2"); } }
+};
 
-let theoryTopicId = null; // выбранная тема теории (стабильный id, не зависит от языка)
+let theorySel = null; // { courseId, lessonId } — выбранные курс/урок в меню теории
 
 function renderTheory() {
-  const topics = els('theoryTopics');
-  topics.innerHTML = '';
-  THEORY_TOPICS.forEach((tp) => {
-    const div = document.createElement('div');
-    div.className = 'theory-topic' + (tp.danger ? ' danger' : '');
-    if (tp.id === theoryTopicId) div.classList.add('active');
-    div.innerHTML =
-      '<span class="tt-icon">' + tp.icon + '</span>' +
-      '<span>' + tp.name + '</span>';
-    div.addEventListener('click', () => {
-      $$('.theory-topic').forEach((x) => x.classList.remove('active'));
-      div.classList.add('active');
-      theoryTopicId = tp.id;
-      const content = els('theoryContent');
-      content.innerHTML = '<h3>' + tp.icon + ' ' + tp.name + '</h3><p>' + tp.text + '</p>' +
-        '<button class="btn btn-blue" style="margin-top:8px" data-start-lesson="' + tp.id + `">${t("h.proyti-urok-2")}</button>`;
-      const btn = content.querySelector('[data-start-lesson]');
-      btn.addEventListener('click', () => startLessonByTopic(tp.id));
+  // шапка экрана: общий прогресс по всем курсам (totalProgress)
+  const tp = totalProgress(S, LESSONS.courses);
+  const progEl = els('theoryProgress');
+  if (progEl) progEl.textContent = t('j.app.teoriya-progress', { done: tp.done, total: tp.total, pct: tp.pct });
+  // меню: строка = курс (иконка, название, прогресс done/total), внутри — список уроков
+  const model = theoryMenuModel(S, LESSONS.courses);
+  const box = els('theoryTopics');
+  box.innerHTML = '';
+  let firstLesson = null;
+  model.forEach((cm) => {
+    const course = (LESSONS.courses || []).find((c) => c.id === cm.id);
+    if (!course) return;
+    const head = document.createElement('div');
+    head.className = 'theory-course' + (theorySel && theorySel.courseId === cm.id && !theorySel.lessonId ? ' active' : '');
+    head.innerHTML =
+      '<span class="tt-icon">' + (cm.emoji || '\u{1F4D6}') + '</span>' +
+      '<span class="tc-name">' + cm.title + '</span>' +
+      '<span class="tc-prog">' + cm.progress.done + '/' + cm.progress.total + '</span>';
+    head.addEventListener('click', () => {
+      const first = cm.lessons.find((l) => !l.done) || cm.lessons[0];
+      theorySel = first ? { courseId: cm.id, lessonId: first.id } : { courseId: cm.id, lessonId: null };
+      renderTheory();
     });
-    topics.appendChild(div);
+    box.appendChild(head);
+    const list = document.createElement('div');
+    list.className = 'theory-lessons';
+    cm.lessons.forEach((lm) => {
+      const lesson = (course.lessons || []).find((l) => l.id === lm.id);
+      if (!lesson) return;
+      if (!firstLesson) firstLesson = { course, lesson };
+      const row = document.createElement('div');
+      row.className = 'theory-lesson' + (lm.done ? ' done' : lm.started ? ' started' : '') +
+        (theorySel && theorySel.courseId === cm.id && theorySel.lessonId === lm.id ? ' active' : '');
+      row.innerHTML = '<span class="tl-check">' + (lm.done ? '\u2713' : (lm.idx + 1) + '.') + '</span><span class="tl-name">' + lm.title + '</span>';
+      row.addEventListener('click', () => { theorySel = { courseId: cm.id, lessonId: lm.id }; renderTheory(); });
+      list.appendChild(row);
+    });
+    box.appendChild(list);
   });
-  if (!topics.querySelector('.active')) {
-    topics.firstChild && topics.firstChild.classList.add('active');
-    const tp = THEORY_TOPICS[0];
-    els('theoryContent').innerHTML = '<h3>' + tp.icon + ' ' + tp.name + '</h3><p>' + tp.text + '</p>' +
-      '<button class="btn btn-blue" style="margin-top:8px" data-start-lesson="' + tp.id + `">${t("h.proyti-urok")}</button>`;
-    els('theoryContent').querySelector('[data-start-lesson]').addEventListener('click', () => startLessonByTopic(tp.id));
-  }
+  if (!theorySel && firstLesson) theorySel = { courseId: firstLesson.course.id, lessonId: firstLesson.lesson.id };
+  renderTheoryContent();
   mountSprite('theoryPet', 'hori_body', 3, hatNow());
 }
 
-function startLessonByTopic(topicId) {
+function renderTheoryContent() {
+  const content = els('theoryContent');
+  if (!content) return;
+  const course = theorySel && (LESSONS.courses || []).find((c) => c.id === theorySel.courseId);
+  const lesson = course && theorySel.lessonId ? (course.lessons || []).find((l) => l.id === theorySel.lessonId) : null;
+  if (!course) { content.innerHTML = '<p>' + t('h.vyberi-razdel-sleva-chtoby') + '</p>'; return; }
+  if (!lesson) { // выбран курс целиком: описание курса + кнопка на первый непройденный урок
+    const cm = theoryMenuModel(S, [course])[0];
+    const first = cm.lessons.find((l) => !l.done) || cm.lessons[0];
+    content.innerHTML = '<h3>' + (course.emoji || '') + ' ' + course.title + '</h3>' +
+      '<p>' + t('j.app.teoriya-kurs-opisanie', { title: course.title, done: cm.progress.done, total: cm.progress.total }) + '</p>';
+    if (first) {
+      const btn = document.createElement('button');
+      btn.className = 'btn btn-blue';
+      btn.style.marginTop = '8px';
+      btn.textContent = t('h.proyti-urok-2');
+      btn.addEventListener('click', () => startLesson(course, course.lessons.find((l) => l.id === first.id)));
+      content.appendChild(btn);
+    }
+    return;
+  }
+  const intro = LESSON_INTRO[lesson.id]; // intro-описание рядом с кнопкой (бывшие тексты тем)
+  content.innerHTML = '<h3>' + (course.emoji || '') + ' ' + lesson.title + '</h3>' +
+    (intro ? '<p>' + intro.text + '</p>' : '') +
+    '<button class="btn btn-blue" style="margin-top:8px" data-start-lesson>' + t('h.proyti-urok-2') + '</button>';
+  content.querySelector('[data-start-lesson]').addEventListener('click', () => startLesson(course, lesson));
+}
+
+function startLesson(course, lesson) {
   els('theoryBrowse').classList.add('hidden');
   els('theoryRunner').classList.remove('hidden');
-  const course = LESSONS.courses[0];
-  const lessonMap = { fingerprint: 'fingerprint', phishing: 'phishing', scripts: 'malware', exploits: 'exploits', dns: 'dns_webrtc', passwords: 'passwords' }; // тема↔урок по смыслу: каждая тема ведёт на СВОЙ урок курса
-  const lessonId = lessonMap[topicId] || 'phishing';
-  const lesson = course.lessons.find((l) => l.id === lessonId) || course.lessons[0];
   lessonUI.start(course, lesson, els('lessonRunner'));
 }
 

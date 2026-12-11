@@ -101,33 +101,25 @@ test('fix: advanceLessonRun — XP за сцену начисляется тол
   assert.equal(r3.firstTime, true);
 });
 
-test('fix: тема теории ↔ урок: lessonMap в app.js ведёт на существующие уроки, каждая тема → свой урок', () => {
+test('theory menu: THEORY_TOPICS/lessonMap удалены, LESSON_INTRO сохраняет intro-тексты 5 уроков (те же t()-ключи, уроки существуют)', () => {
   const app = readFileSync(path.join(ROOT, 'src/ui/app.js'), 'utf8');
-  const m = app.match(/const lessonMap = \{([^}]+)\}/);
-  assert.ok(m, 'lessonMap найден');
-  const map = {};
-  for (const pair of m[1].split(',')) {
-    const [k, v] = pair.split(':').map((x) => x.trim().replace(/'/g, ''));
-    if (k && v) map[k] = v;
-  }
-  const topics = ['fingerprint', 'phishing', 'scripts', 'exploits', 'dns'];
-  for (const t of topics) assert.ok(map[t], 'тема ' + t + ' замаплена');
+  assert.ok(!app.includes('THEORY_TOPICS') && !app.includes('lessonMap') && !app.includes('startLessonByTopic'), 'хардкоженный список тем удалён — меню строится из LESSONS.courses');
+  const m = app.match(/const LESSON_INTRO = \{([\s\S]*?)\n\};/);
+  assert.ok(m, 'LESSON_INTRO найден');
+  const keys = [...m[1].matchAll(/^  (\w+):/gm)].map((x) => x[1]);
+  assert.deepEqual(keys.sort(), ['dns_webrtc', 'exploits', 'fingerprint', 'malware', 'phishing']);
+  const textKeys = [...m[1].matchAll(/get text\(\) \{ return t\("([^"]+)"\); \}/g)].map((x) => x[1]).sort();
+  assert.deepEqual(textKeys, [
+    'j.app.dns-zaprosy-i-webrtc-2',
+    'j.app.eksployty-eto-ispolzovanie-uyazvimostey-2',
+    'j.app.fishing-kogda-moshenniki-pritvoryayutsya-2',
+    'j.app.sayty-sobirayut-unikalnye-dannye-2',
+    'j.app.vredonosnye-skripty-mogut-krast-2'
+  ]);
   const w = {};
   new Function('window', readFileSync(path.join(ROOT, 'content/lessons.js'), 'utf8'))(w);
-  const lessons = w.__LESSONS__;
-  const secIds = lessons.courses.find((c) => c.id === 'sec_basics').lessons.map((l) => l.id);
-  for (const t of topics) assert.ok(secIds.includes(map[t]), `урок '${map[t]}' для темы '${t}' существует в контенте`);
-  assert.equal(map.fingerprint, 'fingerprint', 'fingerprint → fingerprint');
-  assert.equal(map.scripts, 'malware', 'scripts → malware (не browser/social)');
-  assert.equal(map.exploits, 'exploits', 'exploits → exploits');
-  assert.equal(map.dns, 'dns_webrtc', 'dns → dns_webrtc (не passwords/browser)');
-  assert.equal(map.phishing, 'phishing', 'phishing → phishing');
-  assert.equal(map.passwords, 'passwords', 'passwords → passwords (урок про пароли)');
-  // новый урок «browser» в контенте с 4 сценами
-  const browser = lessons.courses.find((c) => c.id === 'sec_basics').lessons.find((l) => l.id === 'browser');
-  assert.ok(browser, 'урок browser есть');
-  assert.equal(browser.scenes.length, 4);
-  assert.ok(browser.scenes.some((sc) => sc.xp > 0), 'в уроке есть сцены с XP');
+  const allIds = w.__LESSONS__.courses.flatMap((c) => c.lessons.map((l) => l.id));
+  for (const k of keys) assert.ok(allIds.includes(k), 'урок ' + k + ' существует в контенте');
 });
 
 test('fix: LessonRunnerUI в app.js — start с beginLessonRun (idx 0), advance через advanceLessonRun, finish с firstTime-тостом', () => {
