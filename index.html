@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>🐹 Хомягочи</title>
 <link href="https://fonts.googleapis.com/css2?family=Comfortaa:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="src/render/sprites.css?v=56">
+<link rel="stylesheet" href="src/render/sprites.css?v=57">
 <style>
   :root {
     --bg: #cfe9f9;
@@ -1331,6 +1331,52 @@
   .fr-repeat-note { margin-top: 6px; font-size: .85rem; color: var(--red-dark); font-weight: 600; }
   .fr-node, .fr-chip, .fr-match-card, .fr-listen-btn, .module-card { touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
   .fr-note { max-width: 170px; }
+
+  /* ===== АУДИОТЕКСТЫ ===== */
+  .fr-sec-title { font-family: 'Press Start 2P', monospace; font-size: .62rem; margin: 22px 0 12px; color: var(--ink); }
+  .fr-articles { display: flex; flex-direction: column; gap: 10px; }
+  .fr-article-card { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; padding: 12px 14px; background: #fff; border: 3px solid var(--ink); border-radius: 14px; cursor: pointer; font-family: inherit; box-shadow: 4px 4px 0 rgba(26,58,92,.18); }
+  .fr-article-card:hover { transform: translate(-1px,-1px); box-shadow: 5px 5px 0 rgba(26,58,92,.18); }
+  .fr-article-card.done { background: var(--green-soft); }
+  .fr-art-emoji { font-size: 1.6rem; flex: 0 0 auto; }
+  .fr-art-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .fr-art-title { font-weight: 700; font-size: .95rem; overflow-wrap: break-word; }
+  .fr-art-level { display: inline-block; font-size: .68rem; font-weight: 800; color: #fff; background: var(--art-color, var(--blue)); border-radius: 6px; padding: 2px 7px; width: fit-content; }
+  .fr-art-score { font-size: .8rem; color: var(--ink-soft); font-weight: 600; }
+  .fr-art-head { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; flex-wrap: wrap; }
+  .fr-art-title { flex: 1; min-width: 0; font-family: 'Press Start 2P', monospace; font-size: .72rem; overflow-wrap: break-word; }
+  .fr-art-controls { background: #fff; border: 3px solid var(--ink); border-radius: 14px; padding: 12px 14px; margin-bottom: 14px; box-shadow: 4px 4px 0 rgba(26,58,92,.15); }
+  .fr-play-btns { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 10px; }
+  .fr-rate-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .fr-rate-row label { font-size: .85rem; font-weight: 700; color: var(--ink-soft); white-space: nowrap; }
+  .fr-rate-row input[type=range] { flex: 1; min-width: 0; accent-color: var(--blue-dark); }
+  .fr-voice-hint { background: var(--yellow-soft, #fff3c4); border: 3px dashed var(--ink); border-radius: 12px; padding: 10px 12px; font-size: .88rem; font-weight: 600; margin-bottom: 10px; }
+  .fr-transcript-toggle { margin-bottom: 4px; }
+  .fr-transcript { display: flex; flex-direction: column; gap: 10px; margin-bottom: 16px; }
+  .fr-para { position: relative; background: #fff; border: 3px solid var(--ink); border-radius: 12px; padding: 12px 14px; font-size: 1.08rem; line-height: 1.75; box-shadow: 3px 3px 0 rgba(26,58,92,.12); transition: background .15s; }
+  .fr-para.speaking { background: var(--blue-soft); border-color: var(--blue-dark); }
+  .fr-word { font: inherit; background: none; border: none; border-bottom: 2px dotted var(--blue-dark); border-radius: 0; padding: 0 1px; cursor: pointer; color: inherit; }
+  .fr-word:hover { background: var(--yellow); }
+  .fr-para-replay { position: absolute; top: 6px; right: 6px; border: 2px solid var(--ink); background: var(--yellow); border-radius: 8px; font-size: .8rem; padding: 2px 8px; cursor: pointer; }
+  .fr-questions-title { font-family: 'Press Start 2P', monospace; font-size: .62rem; margin: 18px 0 10px; }
+  .fr-q-card { background: #fff; border: 3px solid var(--ink); border-radius: 14px; padding: 12px 14px; margin-bottom: 12px; box-shadow: 3px 3px 0 rgba(26,58,92,.12); }
+  .fr-q-label { font-size: .75rem; font-weight: 800; color: var(--ink-soft); margin-bottom: 4px; }
+  .fr-q-text { font-weight: 700; margin-bottom: 10px; overflow-wrap: break-word; }
+  .fr-q-options { display: flex; flex-direction: column; gap: 8px; }
+  .fr-q-opt { text-align: left; padding: 10px 12px; font-size: .98rem; font-weight: 600; background: #fff; border: 3px solid var(--ink); border-radius: 12px; cursor: pointer; }
+  .fr-q-opt:hover:not(:disabled) { background: var(--blue-soft); }
+  .fr-q-opt.correct { background: var(--green-soft); border-color: var(--green-dark); }
+  .fr-q-opt.wrong { background: var(--red-soft); border-color: var(--red-dark); }
+  .fr-q-opt:disabled { cursor: default; opacity: .85; }
+  .fr-q-tip { margin-top: 8px; font-size: .88rem; padding: 8px 10px; border-radius: 10px; background: var(--blue-soft); }
+  .fr-q-tip.bad { background: var(--red-soft); }
+  .fr-word-pop { max-width: 340px; text-align: center; }
+  .fr-wp-word { font-size: 1.7rem; font-weight: 800; overflow-wrap: break-word; }
+  .fr-wp-emoji { font-size: 2rem; }
+  .fr-wp-ru { margin-top: 6px; font-size: 1.05rem; font-weight: 700; }
+  .fr-wp-none { margin-top: 6px; font-size: .88rem; color: var(--ink-soft); }
+  .fr-wp-btns { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; justify-content: center; }
+  .fr-article-card, .fr-word, .fr-para-replay, .fr-q-opt { touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
   @media (max-width: 720px) {
     .fr-prompt-word { font-size: 1.25rem; }
     .fr-node { max-width: none; }
@@ -1341,6 +1387,9 @@
     .fr-chip { min-height: 46px; font-size: .95rem; padding: 8px 12px; }
     .module-card .mc-title { font-size: .55rem; }
     .module-card .mc-desc { font-size: .78rem; }
+    .fr-para { font-size: 1rem; padding: 10px 12px; }
+    .fr-art-title { font-size: .6rem; }
+    .fr-play-btns .btn { flex: 1; min-width: 0; font-size: .85rem; }
   }
 
   /* ===== MOBILE (≤720px): комната — flex-колонка, все ряды кнопок — flex/grid с wrap, ничего не наезжает ===== */
@@ -1643,6 +1692,8 @@
           <b class="mc-badge" id="frReviewBadge">0</b>
         </button>
         <div id="frenchMap"></div>
+        <h3 class="fr-sec-title" data-i18n="h.fr.audioteksty">АУДИОТЕКСТЫ</h3>
+        <div id="frenchArticles"></div>
       </div>
       <div id="frenchRunner" class="hidden">
         <div class="fr-lesson" id="frLesson"></div>
@@ -1849,13 +1900,22 @@
     </div>
   </div>
 
-  <script src="content/config.js?v=56"></script>
-  <script src="content/content.js?v=56"></script>
-  <script src="content/lessons.js?v=56"></script>
-  <script src="content/shop.js?v=56"></script>
-  <script src="content/fr/words.js?v=56"></script>
-  <script src="content/fr/units.js?v=56"></script>
-  <script src="vendor/gsap.min.js?v=56"></script>
-  <script type="module" src="src/ui/app.js?v=56"></script>
+  <!-- ===== POPUP СЛОВА (модуль FR, тап по слову в аудиотексте) ===== -->
+  <div class="modal-bg hidden" id="frWordPop">
+    <div class="modal fr-word-pop">
+      <div id="frWordPopBody"></div>
+      <button class="btn btn-ghost btn-block" id="frWordPopClose"></button>
+    </div>
+  </div>
+
+  <script src="content/config.js?v=57"></script>
+  <script src="content/content.js?v=57"></script>
+  <script src="content/lessons.js?v=57"></script>
+  <script src="content/shop.js?v=57"></script>
+  <script src="content/fr/words.js?v=57"></script>
+  <script src="content/fr/units.js?v=57"></script>
+  <script src="content/fr/articles.js?v=57"></script>
+  <script src="vendor/gsap.min.js?v=57"></script>
+  <script type="module" src="src/ui/app.js?v=57"></script>
 </body>
 </html>
