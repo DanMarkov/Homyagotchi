@@ -4,13 +4,15 @@
    id слов/уроков стабильные и языконезависимые; fr/ru-пары слов НЕ переводятся через словари интерфейса.
    SRS и награды — в src/core/fr.js. UI-строки — через t() с ключами h.fr.* и j.fr.* из locales.
    Ядро игры (сценарии, магазин, помощь, статистика) не тронуто — модуль аддитивный. */
-import { t, getLang } from '../i18n.js?v=56';
-import { createSprite } from '../render/pixel-sprites.js?v=56';
-import { sfx } from './audio.js?v=56';
+import { t, getLang } from '../i18n.js?v=57';
+import { createSprite } from '../render/pixel-sprites.js?v=57';
+import { sfx } from './audio.js?v=57';
+import { gainXP } from '../core/game.js?v=57';
 import {
   recordResult, dueWords, lessonDone, markLessonDone, lessonUnlocked,
-  applyLessonReward, wordMap, exerciseWordIds, REVIEW_LIMIT, LESSON_HEARTS
-} from '../core/fr.js?v=56';
+  applyLessonReward, wordMap, exerciseWordIds, REVIEW_LIMIT, LESSON_HEARTS,
+  frState, articleDone, markArticleDone, loadUserDict, addCustomWord, userWordMap, findWord, normalizeToken
+} from '../core/fr.js?v=57';
 
 const els = (id) => document.getElementById(id);
 
@@ -58,13 +60,20 @@ export function frVoiceReady() {
 }
 
 /* true, если удалось произнести; если fr-голоса нет — false, кнопку 🔊 мы прячем (без ошибок пользователю) */
-export function sayFr(text) {
-  if (!frSpeechSupported() || !frVoiceReady()) return false;
+/* Utterance с fr-FR голосом и заданной скоростью; null если голоса/синтеза нет. */
+export function frUtterance(text, rate = 0.9) {
+  if (!frSpeechSupported() || !frVoiceReady()) return null;
   const u = new SpeechSynthesisUtterance(text);
   u.lang = 'fr-FR';
   u.voice = frVoice;
   u.pitch = 1;
-  u.rate = 0.9;
+  u.rate = rate;
+  return u;
+}
+
+export function sayFr(text, rate = 0.9) {
+  const u = frUtterance(text, rate);
+  if (!u) return false;
   window.speechSynthesis.cancel();
   window.speechSynthesis.speak(u);
   return true;
@@ -72,14 +81,19 @@ export function sayFr(text) {
 
 /* ===== UI модуля ===== */
 export class FrenchUI {
-  constructor(words, units, state, ctx) {
+  constructor(words, units, articles, state, ctx) {
     this.words = words || { words: [] };
     this.units = units || { units: [] };
+    this.articles = articles || { articles: [] };
     this.state = state;
-    this.ctx = ctx || {}; // { toast, persist }
-    this.map = wordMap(this.words);
-    this.allIds = exerciseWordIds(this.units);
+    this.ctx = ctx || {}; // { toast, persist, storage? }
+    this.storage = ctx && ctx.storage; // для тестов; по умолчанию localStorage (см. loadUserDict)
+    this.reloadUserDict();
     this.active = null;
+    const pop = els('frWordPop');
+    if (pop) pop.onclick = (e) => { if (e.target === pop) this.closeWordPop(); };
+    const popClose = els('frWordPopClose');
+    if (popClose) popClose.onclick = () => this.closeWordPop();
     onFrVoiceReady(() => {
       // голоса подгрузились асинхронно — перерисовать listen-упражнение, если оно сейчас активно
       const a = this.active;
@@ -90,11 +104,19 @@ export class FrenchUI {
   toast(msg) { if (this.ctx.toast) this.ctx.toast(msg); }
   save() { if (this.ctx.persist) this.ctx.persist(); }
 
+  /* Пользовательский словарь (localStorage) + общая карта слов: content + custom → SRS-очередь видит и их. */
+  reloadUserDict() {
+    this.userDict = loadUserDict(this.storage);
+    this.map = Object.assign(wordMap(this.words), userWordMap(this.userDict));
+    this.allIds = exerciseWordIds(this.units).concat(this.userDict.map((w) => w.id));
+  }
+
   titleOf(o) { const l = getLang(); return o['title_' + l] || o.title_ru || ''; }
   dueCount(now = Date.now()) { return dueWords(this.state, this.allIds, now, 9999).length; }
 
   /* ===== карта модуля (список юнитов и уроков-узлов) ===== */
   renderBrowse() {
+    if (this.active && this.active.mode === 'article') { this.renderArticle(); return; } // смена языка внутри статьи
     this.active = null;
     const runner = els('frenchRunner');
     const browse = els('frenchBrowse');
@@ -152,12 +174,50 @@ export class FrenchUI {
       unitEl.appendChild(path);
       map.appendChild(unitEl);
     });
-    if (allDone && this.units.units.length) {
+    this.renderArticlesList();
+    const artsDone = this.articles.articles.every((a) => articleDone(this.state, a.id));
+    if (allDone && artsDone && (this.units.units.length || this.articles.articles.length)) {
       const p = document.createElement('p');
       p.className = 'fr-all-done';
       p.textContent = t('h.fr.vse-proydeno');
       map.appendChild(p);
     }
+  }
+
+  /* ===== секция «Аудиотексты» в browse-экране (после юнитов) ===== */
+  renderArticlesList() {
+    const box = els('frenchArticles');
+    if (!box) return;
+    box.innerHTML = '';
+    this.articles.articles.forEach((a) => {
+      const done = articleDone(this.state, a.id);
+      const rec = frState(this.state).articles[a.id];
+      const card = document.createElement('button');
+      card.className = 'fr-article-card' + (done ? ' done' : '');
+      card.dataset.aid = a.id;
+      if (a.color) card.style.setProperty('--art-color', a.color);
+      const em = document.createElement('span');
+      em.className = 'fr-art-emoji';
+      em.textContent = a.emoji || '🎧';
+      card.appendChild(em);
+      const body = document.createElement('span');
+      body.className = 'fr-art-body';
+      const title = document.createElement('span');
+      title.className = 'fr-art-title';
+      title.textContent = this.titleOf(a);
+      body.appendChild(title);
+      const lv = document.createElement('span');
+      lv.className = 'fr-art-level';
+      lv.textContent = a.level;
+      body.appendChild(lv);
+      const score = document.createElement('span');
+      score.className = 'fr-art-score';
+      score.textContent = done ? '✓ ' + rec.correct + '/' + rec.total : t("j.fr.audio-uroven", { level: a.level });
+      body.appendChild(score);
+      card.appendChild(body);
+      card.onclick = () => { sfx.click(); this.startArticle(a); };
+      box.appendChild(card);
+    });
   }
 
   /* ===== сессия повторения (SRS): до 10 слов с истёкшим nextReview ===== */
@@ -200,6 +260,8 @@ export class FrenchUI {
   }
 
   backToMap() {
+    this.stopSpeaking();
+    this.closeWordPop();
     this.active = null;
     this.renderBrowse();
   }
@@ -635,5 +697,363 @@ export class FrenchUI {
     }
     this.active = null;
     this.renderBrowse();
+  }
+
+  /* ===== АУДИОТЕКСТЫ (content/fr/articles.js) ===== */
+
+  startArticle(article) {
+    this.active = {
+      mode: 'article', article,
+      showTranscript: true,
+      rate: 1.0,
+      listened: false,
+      para: -1,
+      answered: {},      // qi -> { correct, label }
+      correct: 0,
+      xp: 0,
+      xpAllowed: !articleDone(this.state, article.id), // повтор статьи не начисляет XP повторно
+      paraEls: [],
+      slider: null, rateLabel: null
+    };
+    this.showRunner();
+    this.renderArticle();
+  }
+
+  renderArticle() {
+    const a = this.active;
+    const box = els('frLesson');
+    if (!a || a.mode !== 'article' || !box) return;
+    this.stopSpeaking();
+    box.innerHTML = '';
+
+    /* шапка: назад + заголовок + уровень */
+    const head = document.createElement('div');
+    head.className = 'fr-art-head';
+    const back = document.createElement('button');
+    back.className = 'btn btn-ghost fr-back';
+    back.textContent = t("j.fr.k-modulyu");
+    back.onclick = () => { sfx.click(); this.backToMap(); };
+    head.appendChild(back);
+    const title = document.createElement('span');
+    title.className = 'fr-art-title';
+    title.textContent = (a.article.emoji ? a.article.emoji + ' ' : '') + this.titleOf(a.article);
+    head.appendChild(title);
+    const lv = document.createElement('span');
+    lv.className = 'fr-art-level';
+    lv.textContent = a.article.level;
+    if (a.article.color) lv.style.setProperty('--art-color', a.article.color);
+    head.appendChild(lv);
+    box.appendChild(head);
+
+    /* контролы прослушивания */
+    const controls = document.createElement('div');
+    controls.className = 'fr-art-controls';
+    box.appendChild(controls);
+    const voiceOk = frVoiceReady();
+    if (!voiceOk) {
+      const hint = document.createElement('div');
+      hint.className = 'fr-voice-hint';
+      hint.id = 'frVoiceHint';
+      hint.textContent = t("j.fr.net-golosa"); // остальной UI не ломаем — просто подсказка
+      controls.appendChild(hint);
+    }
+    const playBtns = document.createElement('div');
+    playBtns.className = 'fr-play-btns';
+    const bPlay = document.createElement('button');
+    bPlay.className = 'btn btn-blue';
+    bPlay.id = 'frPlayNormal';
+    bPlay.textContent = t("j.fr.slushat");
+    bPlay.disabled = !voiceOk;
+    bPlay.onclick = () => { this.setRate(1.0); this.speakAll(1.0); };
+    const bSlow = document.createElement('button');
+    bSlow.className = 'btn btn-blue';
+    bSlow.id = 'frPlaySlow';
+    bSlow.textContent = t("j.fr.slushat-medlenno");
+    bSlow.disabled = !voiceOk;
+    bSlow.onclick = () => { this.setRate(0.65); this.speakAll(0.65); };
+    playBtns.appendChild(bPlay);
+    playBtns.appendChild(bSlow);
+    controls.appendChild(playBtns);
+
+    /* слайдер скорости 0.6–1.1, шаг 0.05 */
+    const rateRow = document.createElement('div');
+    rateRow.className = 'fr-rate-row';
+    const rateLabel = document.createElement('label');
+    rateLabel.id = 'frRateLabel';
+    rateLabel.textContent = t("j.fr.skorost", { rate: a.rate.toFixed(2) });
+    const slider = document.createElement('input');
+    slider.type = 'range';
+    slider.id = 'frRate';
+    slider.min = '0.6';
+    slider.max = '1.1';
+    slider.step = '0.05';
+    slider.value = String(a.rate);
+    slider.disabled = !voiceOk;
+    slider.oninput = () => { a.rate = parseFloat(slider.value); rateLabel.textContent = t("j.fr.skorost", { rate: a.rate.toFixed(2) }); };
+    slider.onchange = () => { this.setRate(parseFloat(slider.value)); };
+    rateRow.appendChild(rateLabel);
+    rateRow.appendChild(slider);
+    controls.appendChild(rateRow);
+    a.slider = slider;
+    a.rateLabel = rateLabel;
+
+    /* показать/скрыть расшифровку */
+    const tog = document.createElement('button');
+    tog.className = 'btn btn-ghost fr-transcript-toggle';
+    tog.id = 'frTranscriptToggle';
+    tog.textContent = a.showTranscript ? t("j.fr.transkript-skryt") : t("j.fr.transkript-pokazat");
+    tog.onclick = () => { a.showTranscript = !a.showTranscript; sfx.click(); this.renderArticle(); };
+    controls.appendChild(tog);
+
+    /* расшифровка по абзацам: каждое слово — кнопка (тап → попап перевода) */
+    if (a.showTranscript) {
+      const tr = document.createElement('div');
+      tr.className = 'fr-transcript';
+      tr.id = 'frTranscript';
+      a.paraEls = [];
+      a.article.paragraphs.forEach((p, pi) => {
+        const para = document.createElement('p');
+        para.className = 'fr-para';
+        para.dataset.pi = String(pi);
+        this.renderParaWords(para, p);
+        const replay = document.createElement('button');
+        replay.className = 'fr-para-replay';
+        replay.textContent = '🔁';
+        replay.title = t("j.fr.eshche-raz");
+        replay.disabled = !voiceOk;
+        replay.onclick = () => this.speakPara(pi, a.rate);
+        para.appendChild(replay);
+        tr.appendChild(para);
+        a.paraEls.push(para);
+      });
+      box.appendChild(tr);
+    }
+
+    /* вопросы на понимание */
+    this.renderQuestions(box, a);
+  }
+
+  /* Paragraph → sequence of .fr-word buttons + text nodes (пробелы сохраняем как текст). */
+  renderParaWords(para, text) {
+    String(text).split(/(\s+)/).forEach((part) => {
+      if (!part) return;
+      if (!normalizeToken(part)) { para.appendChild(document.createTextNode(part)); return; }
+      const b = document.createElement('button');
+      b.className = 'fr-word';
+      b.textContent = part;
+      b.dataset.token = part;
+      b.onclick = () => { sfx.click(); this.openWordPop(part); };
+      para.appendChild(b);
+    });
+  }
+
+  setRate(r) {
+    const a = this.active;
+    if (!a || a.mode !== 'article') return;
+    a.rate = r;
+    if (a.slider) a.slider.value = String(r);
+    if (a.rateLabel) a.rateLabel.textContent = t("j.fr.skorost", { rate: r.toFixed(2) });
+  }
+
+  /* ===== TTS: последовательное чтение абзацами, текущий подсвечивается ===== */
+  speakAll(rate) {
+    const a = this.active;
+    if (!a || a.mode !== 'article' || !frVoiceReady()) return false;
+    a.listened = true;
+    this.stopSpeaking();
+    this.speakParaChain(0, rate);
+    return true;
+  }
+
+  speakParaChain(i, rate) {
+    const a = this.active;
+    if (!a || a.mode !== 'article') return;
+    if (i >= a.article.paragraphs.length) { a.para = -1; this.highlightPara(-1); return; }
+    a.para = i;
+    this.highlightPara(i);
+    const u = frUtterance(a.article.paragraphs[i], rate);
+    if (!u) { a.para = -1; this.highlightPara(-1); return; }
+    u.onend = () => this.speakParaChain(i + 1, rate);
+    u.onerror = () => this.speakParaChain(i + 1, rate); // не падаем на ошибке синтеза
+    window.speechSynthesis.speak(u);
+  }
+
+  /* «Слушать абзац ещё раз» */
+  speakPara(i, rate) {
+    const a = this.active;
+    if (!a || a.mode !== 'article' || !frVoiceReady()) return false;
+    this.stopSpeaking();
+    a.para = i;
+    this.highlightPara(i);
+    const u = frUtterance(a.article.paragraphs[i], rate);
+    if (!u) return false;
+    u.onend = () => { a.para = -1; this.highlightPara(-1); };
+    u.onerror = u.onend;
+    window.speechSynthesis.speak(u);
+    return true;
+  }
+
+  stopSpeaking() {
+    if (frSpeechSupported()) { try { window.speechSynthesis.cancel(); } catch (e) { /* ignore */ } }
+    const a = this.active;
+    if (a && a.mode === 'article') { a.para = -1; this.highlightPara(-1); }
+  }
+
+  highlightPara(i) {
+    const a = this.active;
+    if (!a || !a.paraEls) return;
+    a.paraEls.forEach((el, pi) => el.classList.toggle('speaking', pi === i));
+  }
+
+  /* ===== вопросы на понимание: choice (варианты перемешаны) / truefalse, +1 KP за верный (один раз) ===== */
+  renderQuestions(box, a) {
+    const title = document.createElement('h3');
+    title.className = 'fr-questions-title';
+    title.textContent = t("j.fr.voprosy");
+    box.appendChild(title);
+    a.article.questions.forEach((q, qi) => {
+      const card = document.createElement('div');
+      card.className = 'fr-q-card';
+      card.dataset.qi = String(qi);
+      const label = document.createElement('div');
+      label.className = 'fr-q-label';
+      label.textContent = t("j.fr.vopros-iz", { i: qi + 1, n: a.article.questions.length });
+      card.appendChild(label);
+      const qtext = document.createElement('div');
+      qtext.className = 'fr-q-text';
+      qtext.textContent = q.q;
+      card.appendChild(qtext);
+      const opts = document.createElement('div');
+      opts.className = 'fr-q-options';
+      let pairs;
+      if (q.type === 'truefalse') {
+        pairs = [
+          { label: t("j.fr.tf-da"), correct: q.ok === true },
+          { label: t("j.fr.tf-net"), correct: q.ok === false }
+        ];
+      } else {
+        pairs = q.options.map((label, oi) => ({ label, correct: oi === q.ok }));
+        for (let i = pairs.length - 1; i > 0; i--) { // Fisher-Yates, правильный помечен флагом
+          const j = Math.floor(Math.random() * (i + 1));
+          const tmp = pairs[i]; pairs[i] = pairs[j]; pairs[j] = tmp;
+        }
+      }
+      const prev = a.answered[qi];
+      pairs.forEach((p) => {
+        const b = document.createElement('button');
+        b.className = 'fr-q-opt';
+        b.textContent = p.label;
+        b.dataset.correct = p.correct ? '1' : '0';
+        if (prev) {
+          b.disabled = true;
+          if (p.correct) b.classList.add('correct');
+          else if (!prev.correct && p.label === prev.label) b.classList.add('wrong');
+        }
+        b.onclick = () => this.answerQuestion(qi, p.correct, b, card);
+        opts.appendChild(b);
+      });
+      card.appendChild(opts);
+      const tip = document.createElement('div');
+      tip.className = 'fr-q-tip' + (prev ? (prev.correct ? '' : ' bad') : ' hidden');
+      if (prev) tip.textContent = (prev.correct ? '✅ ' : '❌ ') + q.tip;
+      card.appendChild(tip);
+      box.appendChild(card);
+    });
+  }
+
+  answerQuestion(qi, correct, btn, card) {
+    const a = this.active;
+    if (!a || a.mode !== 'article' || a.answered[qi]) return;
+    const q = a.article.questions[qi];
+    a.answered[qi] = { correct, label: btn.textContent };
+    card.querySelectorAll('.fr-q-opt').forEach((b) => {
+      b.disabled = true;
+      if (b.dataset.correct === '1') b.classList.add('correct');
+      else if (b === btn) b.classList.add('wrong');
+    });
+    const tip = card.querySelector('.fr-q-tip');
+    if (tip) {
+      tip.classList.remove('hidden');
+      tip.classList.toggle('bad', !correct);
+      tip.textContent = (correct ? '✅ ' : '❌ ') + q.tip;
+    }
+    if (correct) {
+      a.correct++;
+      if (a.xpAllowed) { a.xp++; gainXP(this.state, 1); } // +1 KP за верный, только при первом прохождении
+      sfx.correct();
+    } else {
+      sfx.wrong();
+    }
+    this.save();
+    if (Object.keys(a.answered).length === a.article.questions.length) {
+      markArticleDone(this.state, a.article.id, a.correct, a.article.questions.length);
+      this.save();
+      this.toast(t("j.fr.statya-zavershena", { ok: a.correct, n: a.article.questions.length, xp: a.xp }));
+      this.renderArticlesList();
+    }
+  }
+
+  /* ===== попап слова: перевод из словаря или «добавить в словарь» (+ SRS) ===== */
+  openWordPop(token) {
+    const body = els('frWordPopBody');
+    const pop = els('frWordPop');
+    if (!body || !pop) return;
+    const found = findWord(this.words, this.userDict, token);
+    const norm = normalizeToken(token);
+    body.innerHTML = '';
+    const w = document.createElement('div');
+    w.className = 'fr-wp-word';
+    w.textContent = token;
+    body.appendChild(w);
+    if (found && found.word.emoji) {
+      const em = document.createElement('div');
+      em.className = 'fr-wp-emoji';
+      em.textContent = found.word.emoji;
+      body.appendChild(em);
+    }
+    const ru = document.createElement('div');
+    if (found && (found.word.ru || !found.custom)) {
+      ru.className = 'fr-wp-ru';
+      ru.textContent = t("j.fr.perevod", { ru: found.word.ru || '—' });
+    } else {
+      ru.className = 'fr-wp-none';
+      ru.textContent = t("j.fr.net-perevoda");
+    }
+    body.appendChild(ru);
+    const btns = document.createElement('div');
+    btns.className = 'fr-wp-btns';
+    const say = document.createElement('button');
+    say.className = 'btn btn-blue';
+    say.id = 'frWpSay';
+    say.textContent = '🔊 ' + t("j.fr.slushat-slovo");
+    say.disabled = !frVoiceReady();
+    say.onclick = () => sayFr(found ? found.word.fr : token, 0.9);
+    btns.appendChild(say);
+    const inDict = !!found || this.userDict.some((x) => normalizeToken(x.fr) === norm); // слово уже известно (content или свой словарь)
+    const add = document.createElement('button');
+    add.className = 'btn ' + (inDict ? 'btn-ghost' : 'btn-green');
+    add.id = 'frWpAdd';
+    add.textContent = inDict ? t("j.fr.slovo-v-slovarye") : t("j.fr.slovo-v-slovar");
+    add.disabled = inDict;
+    add.onclick = () => {
+      const r = addCustomWord(this.state, token, Date.now(), this.storage);
+      if (r.added) {
+        this.reloadUserDict();
+        this.toast(t("j.fr.slovo-dobavleno", { fr: r.entry.fr }));
+        this.save();
+        sfx.correct();
+      }
+      this.openWordPop(token); // перерисовать попап: кнопка станет «уже в словаре»
+    };
+    btns.appendChild(add);
+    body.appendChild(btns);
+    const close = els('frWordPopClose');
+    if (close) close.textContent = t("j.fr.zakryt");
+    pop.classList.remove('hidden');
+  }
+
+  closeWordPop() {
+    const pop = els('frWordPop');
+    if (pop) pop.classList.add('hidden');
   }
 }

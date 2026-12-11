@@ -2,7 +2,7 @@
    Чистое ядро без DOM — покрывается tests/fr.test.js.
    Контент: content/fr/words.json + content/fr/units.json (id стабильные, языконезависимые).
    Прогресс хранится в state.fr = { boxes: { wordId: { box: 1..5, nextReview: ms } }, lessons: { lessonId: { done, mistakes, at } } } */
-import { addCoins, gainXP, applyFood } from './game.js?v=56';
+import { addCoins, gainXP, applyFood } from './game.js?v=57';
 
 export const DAY_MS = 24 * 3600 * 1000;
 export const BOX_INTERVALS_DAYS = [1, 3, 7, 14, 30]; // box 1..5: правильный ответ → box+1, интервал по box
@@ -10,9 +10,10 @@ export const REVIEW_LIMIT = 10; // карточек за сессию повто
 export const LESSON_HEARTS = 3; // 3 ошибки = урок сначала
 
 export function frState(state) {
-  if (!state.fr || typeof state.fr !== 'object') state.fr = { boxes: {}, lessons: {} };
+  if (!state.fr || typeof state.fr !== 'object') state.fr = { boxes: {}, lessons: {}, articles: {} };
   if (!state.fr.boxes) state.fr.boxes = {};
   if (!state.fr.lessons) state.fr.lessons = {};
+  if (!state.fr.articles) state.fr.articles = {}; // аудиотексты (ленивая инициализация, без миграции SAVE_VERSION)
   return state.fr;
 }
 
@@ -144,4 +145,136 @@ export function validateFrContent(words, units) {
     });
   });
   return errs;
+}
+
+/* ===== АУДИОТЕКСТЫ (content/fr/articles.json): прогресс + валидация схемы ===== */
+
+export function articleDone(state, articleId) {
+  const a = frState(state).articles[articleId];
+  return !!(a && a.done);
+}
+
+export function markArticleDone(state, articleId, correct, total, now = Date.now()) {
+  frState(state).articles[articleId] = { done: true, correct, total, at: now };
+}
+
+/* Валидация схемы articles: id уникальны, level A2|B1, title_fr/paragraphs/options без кириллицы,
+   вопросы choice (options 2..5, ok в пределах) / truefalse (ok: true|false), tip обязателен,
+   все words-ссылки резолвятся в words.json. Возвращает массив ошибок (пустой = ок). */
+export function validateArticles(articles, words) {
+  const errs = [];
+  const map = wordMap(words);
+  const list = (articles && articles.articles) || [];
+  if (!list.length) errs.push('articles.json: пустой список articles');
+  const seen = new Set();
+  list.forEach((a, i) => {
+    const at = 'article #' + i + (a && a.id ? ' (' + a.id + ')' : '');
+    if (!a.id) errs.push(at + ': нет id');
+    else if (seen.has(a.id)) errs.push(at + ': дублирующийся id');
+    if (a.id) seen.add(a.id);
+    if (!['A2', 'B1'].includes(a.level)) errs.push(at + ': level должен быть A2|B1, получен ' + JSON.stringify(a.level));
+    if (!a.title_ru) errs.push(at + ': нет title_ru');
+    if (!a.title_fr) errs.push(at + ': нет title_fr');
+    else if (CYR.test(a.title_fr)) errs.push(at + ': кириллица в title_fr');
+    const ps = a.paragraphs || [];
+    if (ps.length < 2) errs.push(at + ': paragraphs меньше 2');
+    ps.forEach((p, pi) => {
+      if (!p || typeof p !== 'string') errs.push(at + ': paragraph #' + pi + ' пустой');
+      else if (CYR.test(p)) errs.push(at + ': кириллица в paragraph #' + pi);
+    });
+    const qs = a.questions || [];
+    if (!qs.length) errs.push(at + ': нет questions');
+    qs.forEach((q, qi) => {
+      const qa = at + ' q#' + qi;
+      if (q.type !== 'choice' && q.type !== 'truefalse') { errs.push(qa + ': type должен быть choice|truefalse, получен ' + JSON.stringify(q.type)); return; }
+      if (!q.q) errs.push(qa + ': нет текста вопроса q');
+      if (!q.tip) errs.push(qa + ': нет разбора tip');
+      if (q.type === 'choice') {
+        if (!Array.isArray(q.options) || q.options.length < 2 || q.options.length > 5) errs.push(qa + ': options должны быть массивом 2..5');
+        else {
+          if (!Number.isInteger(q.ok) || q.ok < 0 || q.ok >= q.options.length) errs.push(qa + ': ok вне диапазона options');
+          q.options.forEach((o, oi) => { if (CYR.test(String(o))) errs.push(qa + ': кириллица в option #' + oi); });
+        }
+      } else if (typeof q.ok !== 'boolean') {
+        errs.push(qa + ': truefalse требует ok: true|false');
+      }
+    });
+    (a.words || []).forEach((wid) => { if (!map[wid]) errs.push(at + ': words ссылается на несуществующее слово ' + wid); });
+  });
+  return errs;
+}
+
+/* ===== ПОЛЬЗОВАТЕЛЬСКИЙ СЛОВАРЬ (тап по незнакомому слову в аудиотексте).
+   Хранится отдельным ключом localStorage: [{ id, fr, ru: "", custom: true }].
+   Слово сразу попадает и в SRS-очередь (box 1, повтор завтра) через recordResult. ===== */
+
+export const USER_DICT_KEY = 'khomyagochi_fr_userwords';
+
+function defaultStorage() {
+  try { return (typeof localStorage !== 'undefined') ? localStorage : null; } catch { return null; }
+}
+
+export function loadUserDict(storage) {
+  const st = storage || defaultStorage();
+  if (!st) return [];
+  try {
+    const raw = st.getItem(USER_DICT_KEY);
+    const arr = raw ? JSON.parse(raw) : [];
+    return Array.isArray(arr) ? arr.filter((w) => w && w.id && w.fr) : [];
+  } catch { return []; }
+}
+
+export function saveUserDict(list, storage) {
+  const st = storage || defaultStorage();
+  if (!st) return;
+  try { st.setItem(USER_DICT_KEY, JSON.stringify(list)); } catch { /* приватный режим */ }
+}
+
+/* Нормализация токена для матчинга слов: нижний регистр, обрезка пунктуации по краям (юникод-буквы сохраняются). */
+export function normalizeToken(s) {
+  return String(s == null ? '' : s).toLowerCase().replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '');
+}
+
+/* Стабильный id для пользовательского слова: 'uw_' + hash(fr). */
+export function customWordId(fr) {
+  const s = normalizeToken(fr);
+  let h = 5381;
+  for (let i = 0; i < s.length; i++) h = (((h << 5) + h) + s.charCodeAt(i)) >>> 0;
+  return 'uw_' + h.toString(36);
+}
+
+/* Добавить слово в словарь пользователя + SRS-очередь. Дедуп по нормализованному fr.
+   Возвращает { entry, added } — entry: { id, fr, ru: "", custom: true }. */
+export function addCustomWord(state, fr, now = Date.now(), storage) {
+  const text = String(fr || '').trim();
+  if (!text) return { entry: null, added: false };
+  const list = loadUserDict(storage);
+  const norm = normalizeToken(text);
+  const existing = list.find((w) => normalizeToken(w.fr) === norm);
+  if (existing) return { entry: existing, added: false };
+  const entry = { id: customWordId(text), fr: text, ru: '', custom: true };
+  list.push(entry);
+  saveUserDict(list, storage);
+  recordResult(state, entry.id, false, now); // box=1, nextReview = now + 1 день → слово в SRS-очереди
+  return { entry, added: true };
+}
+
+/* Пользовательский словарь как wordMap-совместимый объект (для review и tap-to-translate). */
+export function userWordMap(list) {
+  const m = {};
+  (list || []).forEach((w) => {
+    m[w.id] = { id: w.id, kind: 'word', fr: w.fr, ru: w.ru || '', emoji: '📝', level: 1, custom: true };
+  });
+  return m;
+}
+
+/* Поиск перевода по токену: сначала основ словарь (только kind=word), потом пользовательский. */
+export function findWord(words, userDict, token) {
+  const norm = normalizeToken(token);
+  if (!norm) return null;
+  const content = (words && words.words ? words.words : []).find((w) => w.kind !== 'phrase' && normalizeToken(w.fr) === norm);
+  if (content) return { word: content, custom: false };
+  const uw = (userDict || []).find((w) => normalizeToken(w.fr) === norm);
+  if (uw) return { word: { id: uw.id, kind: 'word', fr: uw.fr, ru: uw.ru || '', emoji: '📝', custom: true }, custom: true };
+  return null;
 }
