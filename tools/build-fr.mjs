@@ -8,7 +8,8 @@ const root = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..')
 const pairs = [
   ['content/fr/words.json', 'content/fr/words.js', '__FR_WORDS__'],
   ['content/fr/units.json', 'content/fr/units.js', '__FR_UNITS__'],
-  ['content/fr/articles.json', 'content/fr/articles.js', '__FR_ARTICLES__']
+  ['content/fr/articles.json', 'content/fr/articles.js', '__FR_ARTICLES__'],
+  ['content/fr/delf.json', 'content/fr/delf.js', '__FR_DELF__']
 ];
 for (const [src, dst, key] of pairs) {
   const data = JSON.parse(fs.readFileSync(path.join(root, src), 'utf8'));

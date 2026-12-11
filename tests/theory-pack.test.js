@@ -5,7 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { courseProgress, totalProgress, lessonKey } from '../src/core/lessons.js';
 import { freshState } from '../src/core/store.js';
-import { t, tr, setLang } from '../src/i18n.js?v=57';
+import { t, tr, setLang } from '../src/i18n.js?v=58';
 import RU_JSON from '../locales/ru.json' with { type: 'json' };
 import EN_JSON from '../locales/en.json' with { type: 'json' };
 import FR_JSON from '../locales/fr.json' with { type: 'json' };

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>🐹 Хомягочи</title>
 <link href="https://fonts.googleapis.com/css2?family=Comfortaa:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="src/render/sprites.css?v=57">
+<link rel="stylesheet" href="src/render/sprites.css?v=58">
 <style>
   :root {
     --bg: #cfe9f9;
@@ -1377,6 +1377,45 @@
   .fr-wp-none { margin-top: 6px; font-size: .88rem; color: var(--ink-soft); }
   .fr-wp-btns { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; justify-content: center; }
   .fr-article-card, .fr-word, .fr-para-replay, .fr-q-opt { touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+
+  /* ===== DELF-ТРЕНАЖЁР ===== */
+  .fr-delf { display: flex; flex-direction: column; gap: 10px; }
+  .fr-delf-card { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; padding: 12px 14px; background: #fff; border: 3px solid var(--ink); border-radius: 14px; cursor: pointer; font-family: inherit; box-shadow: 4px 4px 0 rgba(26,58,92,.18); }
+  .fr-delf-card:hover { transform: translate(-1px,-1px); box-shadow: 5px 5px 0 rgba(26,58,92,.18); }
+  .fr-delf-card.done { background: var(--green-soft); }
+  .fr-delf-emoji { font-size: 1.6rem; flex: 0 0 auto; }
+  .fr-delf-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+  .fr-delf-title { font-weight: 700; font-size: .95rem; overflow-wrap: break-word; }
+  .fr-delf-level { display: inline-block; font-size: .68rem; font-weight: 800; color: #fff; background: var(--delf-color, var(--purple)); border-radius: 6px; padding: 2px 7px; width: fit-content; }
+  .fr-delf-score { font-size: .8rem; color: var(--ink-soft); font-weight: 600; }
+  .fr-delf-head { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; flex-wrap: wrap; }
+  .fr-delf-title2 { flex: 1; min-width: 0; font-family: 'Press Start 2P', monospace; font-size: .68rem; overflow-wrap: break-word; }
+  .fr-delf-task-label { font-size: .8rem; font-weight: 800; color: var(--ink-soft); margin-bottom: 10px; }
+  .fr-delf-timer { font-family: 'Press Start 2P', monospace; font-size: .95rem; background: var(--yellow); border: 3px solid var(--ink); border-radius: 12px; padding: 8px 14px; display: inline-block; margin-bottom: 12px; box-shadow: 3px 3px 0 rgba(26,58,92,.2); }
+  .fr-delf-timer.low { background: var(--red-soft); border-color: var(--red-dark); color: var(--red-dark); }
+  .fr-delf-text { display: flex; flex-direction: column; gap: 10px; margin-bottom: 16px; }
+  .fr-delf-para { background: #fff; border: 3px solid var(--ink); border-radius: 12px; padding: 12px 14px; font-size: 1.08rem; line-height: 1.75; box-shadow: 3px 3px 0 rgba(26,58,92,.12); transition: background .15s; }
+  .fr-delf-para.speaking { background: var(--blue-soft); border-color: var(--blue-dark); }
+  .fr-delf-play { margin-bottom: 12px; }
+  .fr-delf-write-prompt { background: #fff; border: 3px solid var(--ink); border-radius: 12px; padding: 12px 14px; font-size: .98rem; margin-bottom: 10px; box-shadow: 3px 3px 0 rgba(26,58,92,.12); }
+  .fr-delf-write-prompt .fr-prompt-fr { display: block; margin-top: 6px; color: var(--ink-soft); font-style: italic; }
+  textarea.fr-delf-ta { width: 100%; min-height: 220px; resize: vertical; font-family: inherit; font-size: 1rem; line-height: 1.6; padding: 12px 14px; border: 3px solid var(--ink); border-radius: 12px; background: #fff; box-shadow: 3px 3px 0 rgba(26,58,92,.12); }
+  .fr-delf-count { margin: 8px 0 12px; font-weight: 700; font-size: .9rem; color: var(--ink-soft); }
+  .fr-delf-count.ok { color: var(--green-dark); }
+  .fr-delf-count.bad { color: var(--red-dark); }
+  .fr-delf-criteria { background: #fff; border: 3px solid var(--ink); border-radius: 12px; padding: 12px 14px; margin: 14px 0; box-shadow: 3px 3px 0 rgba(26,58,92,.12); }
+  .fr-delf-criteria h4 { margin: 0 0 8px; font-size: .95rem; }
+  .fr-delf-criteria li { margin-bottom: 4px; font-size: .92rem; }
+  .fr-delf-model { background: var(--blue-soft); border: 3px dashed var(--blue-dark); border-radius: 12px; padding: 12px 14px; margin: 12px 0; }
+  .fr-delf-model p { margin-bottom: 8px; font-size: .98rem; line-height: 1.6; }
+  .fr-delf-result { text-align: center; font-weight: 800; font-size: 1.05rem; margin: 12px 0; }
+  .fr-delf-btns { display: flex; gap: 10px; flex-wrap: wrap; }
+  .fr-delf-card, .fr-delf-para { touch-action: manipulation; }
+  @media (max-width: 720px) {
+    .fr-delf-para { font-size: 1rem; padding: 10px 12px; }
+    .fr-delf-title2 { font-size: .58rem; }
+    textarea.fr-delf-ta { min-height: 180px; }
+  }
   @media (max-width: 720px) {
     .fr-prompt-word { font-size: 1.25rem; }
     .fr-node { max-width: none; }
@@ -1694,6 +1733,8 @@
         <div id="frenchMap"></div>
         <h3 class="fr-sec-title" data-i18n="h.fr.audioteksty">АУДИОТЕКСТЫ</h3>
         <div id="frenchArticles"></div>
+        <h3 class="fr-sec-title" data-i18n="h.fr.delf">DELF-ТРЕНАЖЁР</h3>
+        <div id="frenchDelf"></div>
       </div>
       <div id="frenchRunner" class="hidden">
         <div class="fr-lesson" id="frLesson"></div>
@@ -1908,14 +1949,15 @@
     </div>
   </div>
 
-  <script src="content/config.js?v=57"></script>
-  <script src="content/content.js?v=57"></script>
-  <script src="content/lessons.js?v=57"></script>
-  <script src="content/shop.js?v=57"></script>
-  <script src="content/fr/words.js?v=57"></script>
-  <script src="content/fr/units.js?v=57"></script>
-  <script src="content/fr/articles.js?v=57"></script>
-  <script src="vendor/gsap.min.js?v=57"></script>
-  <script type="module" src="src/ui/app.js?v=57"></script>
+  <script src="content/config.js?v=58"></script>
+  <script src="content/content.js?v=58"></script>
+  <script src="content/lessons.js?v=58"></script>
+  <script src="content/shop.js?v=58"></script>
+  <script src="content/fr/words.js?v=58"></script>
+  <script src="content/fr/units.js?v=58"></script>
+  <script src="content/fr/articles.js?v=58"></script>
+  <script src="content/fr/delf.js?v=58"></script>
+  <script src="vendor/gsap.min.js?v=58"></script>
+  <script type="module" src="src/ui/app.js?v=58"></script>
 </body>
 </html>

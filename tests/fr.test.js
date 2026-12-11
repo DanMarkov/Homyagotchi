@@ -150,7 +150,7 @@ test('reward: без ошибок +15 монет +1 KP, с ошибками +8 �
 test('migrate: v3 добавляет fr без потерь (и seenEvents через цепочку до текущей версии)', () => {
   const s = migrate({ version: 3, coins: 7 });
   assert.equal(s.version, SAVE_VERSION);
-  assert.deepEqual(s.fr, { boxes: {}, lessons: {} });
+  assert.deepEqual(s.fr, { boxes: {}, lessons: {}, delf: { sets: {} } });
   assert.equal(s.coins, 7);
   assert.ok(frState(s).boxes);
 });

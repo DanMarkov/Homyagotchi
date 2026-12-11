@@ -20,7 +20,7 @@ test('fresh state has version and defaults', () => {
   assert.deepEqual(s.owned, ['hat_none', 'wall_sky']);
   assert.equal(s.equipped.wall, 'wall_sky');
   assert.equal(s.satiety, 80);
-  assert.deepEqual(s.fr, { boxes: {}, lessons: {} });
+  assert.deepEqual(s.fr, { boxes: {}, lessons: {}, delf: { sets: {} } });
   assert.deepEqual(s.seenEvents, []);
 });
 
@@ -67,7 +67,7 @@ test('migrates v2 save: satiety init + wall_rose→wall_sky default + fr state (
   assert.ok(s.satietyAt > 0);
   assert.ok(s.owned.includes('wall_sky'));
   assert.equal(s.equipped.wall, 'wall_sky');
-  assert.deepEqual(s.fr, { boxes: {}, lessons: {} });
+  assert.deepEqual(s.fr, { boxes: {}, lessons: {}, delf: { sets: {} } });
   // если wall_sky уже куплены — не дублируем и не трогаем выбор
   const v2b = { version: 2, owned: ['hat_none', 'wall_rose', 'wall_mint'], equipped: { hat: 'hat_cap', wall: 'wall_mint' } };
   const s2 = migrate(v2b);
@@ -85,7 +85,7 @@ test('migrates v3 save: fr boxes/lessons initialized, old data kept', () => {
   assert.equal(s.fr.lessons.l1_salutations.done, true);
   const v3b = { version: 3 };
   const s2 = migrate(v3b);
-  assert.deepEqual(s2.fr, { boxes: {}, lessons: {} });
+  assert.deepEqual(s2.fr, { boxes: {}, lessons: {}, delf: { sets: {} } });
 });
 
 test('save writes main + backup; load falls back to backup when main is corrupt', () => {
