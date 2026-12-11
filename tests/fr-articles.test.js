@@ -6,7 +6,7 @@ import {
   validateArticles, articleDone, markArticleDone, frState,
   USER_DICT_KEY, loadUserDict, addCustomWord, customWordId, normalizeToken, userWordMap, findWord,
   dueWords, DAY_MS
-} from '../src/core/fr.js?v=58';
+} from '../src/core/fr.js?v=59';
 import { freshState } from '../src/core/store.js';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
@@ -34,6 +34,13 @@ test('articles: схема валидна — id уникальны, level A2|B1
     a.words.forEach((wid) => assert.ok(WORDS.words.some((w) => w.id === wid), a.id + ': слово ' + wid));
   });
   assert.ok(levels.has('A2') && levels.has('B1'), 'есть оба уровня A2 и B1');
+  // 3 статьи из фрагмента (контент-пак): на месте, тексты как в фрагменте
+  const ids = ARTICLES.articles.map((a) => a.id);
+  ['art_bonjour_ca_va', 'art_lyon_ville', 'art_universite_fr'].forEach((id) => assert.ok(ids.includes(id), 'нет статьи ' + id));
+  const a1 = ARTICLES.articles.find((a) => a.id === 'art_bonjour_ca_va');
+  assert.equal(a1.level, 'A2');
+  assert.ok(a1.paragraphs[0].startsWith('En France, se plaindre'), 'текст как есть');
+  assert.equal(a1.questions.length, 3);
 });
 
 test('articles: validateArticles ловит битый контент (dup id, level, ok вне options, кириллица, битые ссылки)', () => {
@@ -193,7 +200,7 @@ globalThis.localStorage = fakeStorage();
 globalThis.window = { document: docStub };
 globalThis.document = docStub;
 
-const { FrenchUI, frUtterance, sayFr, frSpeechSupported } = await import('../src/ui/french.js?v=58');
+const { FrenchUI, frUtterance, sayFr, frSpeechSupported } = await import('../src/ui/french.js?v=59');
 
 function newUI() {
   const state = freshState();
@@ -212,6 +219,8 @@ test('render: browse — секция «Аудиотексты» рендери�
   ui.renderArticlesList();
   const cards = byId['frenchArticles'].querySelectorAll('.fr-article-card');
   assert.equal(cards.length, ARTICLES.articles.length);
+  const cardIds = cards.map((c) => c.dataset.aid);
+  ['art_bonjour_ca_va', 'art_lyon_ville', 'art_universite_fr'].forEach((id) => assert.ok(cardIds.includes(id), 'карточка ' + id + ' отрендерена'));
   assert.ok(cards[0].querySelector('.fr-art-level').textContent === 'A2');
   assert.ok(cards[0].querySelector('.fr-art-title').textContent.length > 0);
   markArticleDone(state, ARTICLES.articles[0].id, 2, 3, 1);
