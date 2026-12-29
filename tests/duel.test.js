@@ -5,7 +5,7 @@ import {
   energyForRound, validateDuelContent, createMatch, playCard, answerPending,
   effectivePower, sectorPower, resolveField, botPickPlays, botAnswerChance,
   botTakeTurn, endTurn, matchResult, duelProgress, recordMatchResult
-} from '../src/core/duel.js?v=61';
+} from '../src/core/duel.js?v=62';
 
 /* ===== Фикстурный контент ===== */
 function fixture() {

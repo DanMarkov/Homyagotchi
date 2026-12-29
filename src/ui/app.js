@@ -1,13 +1,14 @@
-import { initI18n, t, tr, getLang, setLang, onLangChange, applyStatic, LANG_NAMES } from '../i18n.js?v=61';
-import { load, save, wipe } from '../core/store.js?v=61';
-import { tick, petState } from '../core/pet.js?v=61';
-import { gainXP, dayCheck, owns, buy, habitDone, toggleHabit, logMood, answerEvent, moodAvg, eventsForAudience, securityRank, petAlert, useItem, isWifiEvent, itemCount, wifiBuffActive, coldBuffLeft, activeBuffs, satietyTick, applyFood, isSecurityEvent, securityEvents, recordSeenEvent, seenSecurityCount, quizPct, quizModeFor, quizItemType, quizSpotEvent, quizAnswerOk, quizBreakdown, quizTypePct, buildExportText, ROUND_HP, heartStates, roundOver, newRoundStats, introForEvent, isSpotEvent, spotAreas, spotKind, spotAnswer, resultInfo, shuffleOrder, shuffleAnswers } from '../core/game.js?v=61';
-import { pushScreen, replaceScreen, resolvePopState } from '../core/history.js?v=61';
-import { sfx } from './audio.js?v=61';
-import { renderMoodChart, ChatUI, setLastMoodEmoji } from './support.js?v=61';
-import { createSprite } from '../render/pixel-sprites.js?v=61';
-import { FrenchUI, initFrSpeech } from './french.js?v=61';
-import { beginLessonRun, advanceLessonRun, lessonKey, totalProgress, theoryMenuModel } from '../core/lessons.js?v=61';
+import { initI18n, t, tr, getLang, setLang, onLangChange, applyStatic, LANG_NAMES } from '../i18n.js?v=62';
+import { load, save, wipe } from '../core/store.js?v=62';
+import { tick, petState } from '../core/pet.js?v=62';
+import { gainXP, dayCheck, owns, buy, habitDone, toggleHabit, logMood, answerEvent, moodAvg, eventsForAudience, securityRank, petAlert, useItem, isWifiEvent, itemCount, wifiBuffActive, coldBuffLeft, activeBuffs, satietyTick, applyFood, isSecurityEvent, securityEvents, recordSeenEvent, seenSecurityCount, quizPct, quizModeFor, quizItemType, quizSpotEvent, quizAnswerOk, quizBreakdown, quizTypePct, buildExportText, ROUND_HP, heartStates, roundOver, newRoundStats, introForEvent, isSpotEvent, spotAreas, spotKind, spotAnswer, resultInfo, shuffleOrder, shuffleAnswers } from '../core/game.js?v=62';
+import { pushScreen, replaceScreen, resolvePopState } from '../core/history.js?v=62';
+import { sfx } from './audio.js?v=62';
+import { renderMoodChart, ChatUI, setLastMoodEmoji } from './support.js?v=62';
+import { createSprite } from '../render/pixel-sprites.js?v=62';
+import { FrenchUI, initFrSpeech } from './french.js?v=62';
+import { beginLessonRun, advanceLessonRun, lessonKey, totalProgress, theoryMenuModel } from '../core/lessons.js?v=62';
+import { DuelUI } from '../render/duelUI.js?v=62';
 
 initI18n();
 let CONTENT = tr(window.__CONTENT__, 'c.content');
@@ -29,6 +30,9 @@ const $$ = (sel) => document.querySelectorAll(sel);
 
 /* ===== модуль «Французский» (additive: ядро игры не тронуто) ===== */
 const frenchUI = new FrenchUI(FRW, FRU, FRA, FRD, S, { toast, persist });
+/* ===== модуль «Кибердуэль» (additive: движок src/core/duel.js, UI src/render/duelUI.js, контент window.__DUEL__) ===== */
+const DUEL = window.__DUEL__ || { sectors: [], cards: [], bots: [], difficulties: [], questions: [] };
+const duelUI = new DuelUI(DUEL, S, { toast, persist, mountSprite, hatNow });
 function updateFrBadge() {
   const b = els('frNote');
   if (!b) return;
@@ -304,7 +308,7 @@ function renderTopbarSprites() {
 }
 
 /* ============ NAVIGATION ============ */
-const SCREENS = ['audience', 'home', 'stats', 'habits', 'french', 'quiz', 'theory', 'game', 'shop', 'support', 'settings'];
+const SCREENS = ['audience', 'home', 'stats', 'habits', 'french', 'quiz', 'theory', 'game', 'duel', 'shop', 'support', 'settings'];
 const NAV_MAP = { home: 'home', habits: 'habits', theory: 'theory', game: 'game', shop: 'shop', support: 'support', stats: 'stats', settings: 'settings' };
 let currentScreen = null;
 
@@ -327,6 +331,7 @@ function gotoScreen(name, opts = {}) {
   if (name === 'habits') renderHabits();
   if (name === 'theory') renderTheory();
   if (name === 'game') startGame();
+  if (name === 'duel') duelUI.render();
   if (name === 'shop') renderShop();
   if (name === 'french') frenchUI.renderBrowse();
   if (name === 'quiz') startQuiz();
@@ -343,6 +348,32 @@ $$('[data-goto]').forEach((btn) => {
     petJump();
     gotoScreen(btn.dataset.goto);
   });
+});
+
+/* Кнопка «Играть» на главном экране открывает подменю режима: обычный / кибердуэль */
+const btnPlay = els('btnPlay');
+if (btnPlay) btnPlay.addEventListener('click', () => {
+  sfx.click();
+  petJump();
+  const pm = els('playModePop');
+  if (pm) pm.classList.remove('hidden');
+});
+const btnModeNormal = els('btnModeNormal');
+if (btnModeNormal) btnModeNormal.addEventListener('click', () => {
+  sfx.click();
+  const pm = els('playModePop'); if (pm) pm.classList.add('hidden');
+  gotoScreen('game');
+});
+const btnModeDuel = els('btnModeDuel');
+if (btnModeDuel) btnModeDuel.addEventListener('click', () => {
+  sfx.click();
+  const pm = els('playModePop'); if (pm) pm.classList.add('hidden');
+  gotoScreen('duel');
+});
+const btnModeCancel = els('btnModeCancel');
+if (btnModeCancel) btnModeCancel.addEventListener('click', () => {
+  sfx.click();
+  const pm = els('playModePop'); if (pm) pm.classList.add('hidden');
 });
 
 /* History API: жест «назад» в браузере ходит по экранам игры.
@@ -363,6 +394,7 @@ function closeHistoryOverlays() {
   }
   if (typeof hideResult === 'function') hideResult();
   if (currentEvent) { currentEvent = null; clearInterval(gameTimer); gameTimer = null; persist(); }
+  const pm = els('playModePop'); if (pm) pm.classList.add('hidden');
 }
 
 /* ============ TOP BAR ============ */
@@ -1671,6 +1703,7 @@ onLangChange(() => {
     if (c2 && l2) { lessonUI.active.course = c2; lessonUI.active.lesson = l2; lessonUI.showScene(); }
   }
   if (chatUI) { chatUI.content = CONTENT; chatUI.relocalize(); }
+  if (currentScreen === 'duel') duelUI.render();
   if (currentEvent) { // re-localize current question in place, no state reset
     els('gameQuestion').textContent = currentEvent.q;
     $$('.game-answer').forEach((b) => {
@@ -1764,7 +1797,10 @@ setInterval(checkPetNotifications, 60000);
 document.addEventListener('visibilitychange', () => { if (document.hidden) checkPetNotifications(); });
 
 document.addEventListener('keydown', (e) => {
-  if (e.key === 'Escape') els('modalBg').classList.add('hidden');
+  if (e.key === 'Escape') {
+    els('modalBg').classList.add('hidden');
+    const pm = els('playModePop'); if (pm) pm.classList.add('hidden');
+  }
 });
 
 window.addEventListener('error', function (e) {
