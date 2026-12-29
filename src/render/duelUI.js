@@ -4,14 +4,15 @@
    чами h.duel.* / j.duel.* из locales. Модуль аддитивный: ничего не ломает.
    Интеграция: каждый вопрос игрока пишется в state.stats через recordAnswer(),
    результат матча — через recordMatchResult() + gainXP/addCoins + ctx.persist(). */
-import { t } from '../i18n.js?v=64';
-import { sfx } from '../ui/audio.js?v=64';
-import { gainXP, addCoins, recordAnswer, shuffleOrder } from '../core/game.js?v=64';
+import { t } from '../i18n.js?v=65';
+import { sfx } from '../ui/audio.js?v=65';
+import { gainXP, addCoins, recordAnswer, shuffleOrder } from '../core/game.js?v=65';
 import {
   DUEL_SECTORS, DUEL_ROUNDS,
   createMatch, playCard, answerPending, endTurn,
-  effectivePower, sectorPower, duelProgress, recordMatchResult
-} from '../core/duel.js?v=64';
+  effectivePower, sectorPower, duelProgress, recordMatchResult,
+  serializeMatch, hydrateMatch, newDuelSeed
+} from '../core/duel.js?v=65';
 
 const els = (id) => document.getElementById(id);
 
@@ -44,13 +45,13 @@ export class DuelUI {
 
   wireStatic() {
     const back = els('btnDuelBack');
-    if (back) back.onclick = () => { sfx.click(); this.match = null; this.hidePop('duelResultPop'); this.render(); };
+    if (back) back.onclick = () => { sfx.click(); this.abandonMatch(); };
     const et = els('btnDuelEndTurn');
     if (et) et.onclick = () => this.endTurn();
     const nm = els('btnDuelNewMatch');
     if (nm) nm.onclick = () => { sfx.click(); this.hidePop('duelResultPop'); if (this.diffId) this.startMatch(this.diffId); };
     const tm = els('btnDuelToMenu');
-    if (tm) tm.onclick = () => { sfx.click(); this.match = null; this.hidePop('duelResultPop'); this.render(); };
+    if (tm) tm.onclick = () => { sfx.click(); this.abandonMatch(); };
   }
 
   showPop(id) { const el = els(id); if (el) el.classList.remove('hidden'); }
@@ -66,6 +67,7 @@ export class DuelUI {
       if (browse) browse.classList.add('hidden');
       if (matchEl) matchEl.classList.remove('hidden');
       this.renderMatch();
+      if (this.match.phase === 'question' && this.match.pending) this.resumeQuestion();
     } else {
       this.match = null;
       if (matchEl) matchEl.classList.add('hidden');
@@ -111,13 +113,90 @@ export class DuelUI {
       else card.disabled = true;
       list.appendChild(card);
     }
+    // mid-game save: активный матч можно продолжить
+    const rw = els('duelResumeWrap');
+    if (rw) {
+      rw.innerHTML = '';
+      const am = this.state.duel && this.state.duel.activeMatch;
+      if (am) {
+        const b = document.createElement('button');
+        b.className = 'btn btn-purple btn-block duel-resume-btn';
+        b.textContent = t("j.duel.resume-duel");
+        b.onclick = () => { sfx.click(); this.resumeMatch(); };
+        rw.appendChild(b);
+      }
+    }
+  }
+
+  /* snapshot активного матча в save (вместе с seed — матч воспроизводим из rngState) */
+  saveActive() {
+    if (!this.state.duel || typeof this.state.duel !== 'object') {
+      this.state.duel = { unlocked: 1, wins: 0, losses: 0, draws: 0, lastMatch: null, activeMatch: null };
+    }
+    this.state.duel.activeMatch = (this.match && !this.match.over) ? serializeMatch(this.match) : null;
+    if (this.ctx.persist) this.ctx.persist();
+  }
+
+  /* продолжить матч из save */
+  resumeMatch() {
+    const am = this.state.duel && this.state.duel.activeMatch;
+    if (!am) return;
+    try {
+      this.match = hydrateMatch(JSON.parse(JSON.stringify(am)), this.content);
+    } catch (e) {
+      this.state.duel.activeMatch = null;
+      if (this.ctx.persist) this.ctx.persist();
+      this.render();
+      return;
+    }
+    const browse = els('duelBrowse');
+    const matchEl = els('duelMatch');
+    if (browse) browse.classList.add('hidden');
+    if (matchEl) matchEl.classList.remove('hidden');
+    if (this.ctx.mountSprite) this.ctx.mountSprite('duelPlayerPet', 'hori_head', 2, this.ctx.hat ? this.ctx.hat() : null);
+    this.renderMatch();
+    if (this.match.phase === 'question' && this.match.pending) this.resumeQuestion();
+  }
+
+  /* abandon: «Назад»/«К выбору соперника» — матч снимается из save */
+  abandonMatch() {
+    this.match = null;
+    if (this.state.duel) {
+      this.state.duel.activeMatch = null;
+      if (this.ctx.persist) this.ctx.persist();
+    }
+    this.hidePop('duelResultPop');
+    this.render();
+  }
+
+  instByUid(uid) {
+    const m = this.match;
+    if (!m) return null;
+    for (const s of DUEL_SECTORS) {
+      for (const side of ['player', 'bot']) {
+        const f = m.sectors[s][side].find((c) => c.uid === uid);
+        if (f) return f;
+      }
+    }
+    return null;
+  }
+
+  /* вопрос, открытый до перезагрузки: порядок ответов лежит в pending.order */
+  resumeQuestion() {
+    const p = this.match && this.match.pending;
+    if (!p || !p.question) return;
+    const q = p.question;
+    this.lastOrder = (Array.isArray(p.order) && p.order.length === q.a.length) ? p.order.slice() : shuffleOrder(q.a.length, this.rand);
+    this.fillQuestionModal(q, this.instByUid(p.uid));
+    this.showPop('duelQPop');
   }
 
   startMatch(diffId) {
     const df = (this.content.difficulties || []).find((d) => d.id === diffId);
     if (!df) return;
     this.diffId = diffId;
-    this.match = createMatch(this.content, df.botId, diffId, { rng: this.rand });
+    const seed = newDuelSeed(); // детерминированный матч: seed хранится в rngState, матч сериализуем
+    this.match = createMatch(this.content, df.botId, diffId, { seed });
     this.hidePop('duelQPop');
     this.hidePop('duelResultPop');
     const browse = els('duelBrowse');
@@ -127,6 +206,7 @@ export class DuelUI {
     // аватар игрока — пиксель-арт Хори
     if (this.ctx.mountSprite) this.ctx.mountSprite('duelPlayerPet', 'hori_head', 2, this.ctx.hat ? this.ctx.hat() : null);
     this.renderMatch();
+    this.saveActive();
   }
 
   renderMatch() {
@@ -274,10 +354,19 @@ export class DuelUI {
 
   openQuestion(q, inst) {
     const m = this.match;
-    const data = m.cardMap[inst.cardId] || {};
     this.lastOrder = shuffleOrder(q.a.length, this.rand);
+    if (m.pending) m.pending.order = this.lastOrder.slice(); // порядок ответов сериализуется вместе с матчем
+    this.fillQuestionModal(q, inst);
+    this.showPop('duelQPop');
+    this.renderMatch(); // карта уже на поле как гипотеза
+    this.saveActive();
+  }
+
+  fillQuestionModal(q, inst) {
+    const m = this.match;
+    const data = inst ? (m.cardMap[inst.cardId] || {}) : {};
     const card = els('duelQCard');
-    if (card) card.textContent = (data.emoji || '') + ' ' + (data.name || inst.cardId) + ' — ' + t("j.duel.hypothesis");
+    if (card) card.textContent = (data.emoji || '') + ' ' + (data.name || (inst ? inst.cardId : '')) + ' — ' + t("j.duel.hypothesis");
     const qt = els('duelQText');
     if (qt) qt.textContent = q.q;
     const box = els('duelQAnswers');
@@ -294,8 +383,6 @@ export class DuelUI {
     }
     const fb = els('duelQFeedback');
     if (fb) { fb.classList.add('hidden'); fb.innerHTML = ''; }
-    this.showPop('duelQPop');
-    this.renderMatch(); // карта уже на поле как гипотеза
   }
 
   /* ответ игрока: origIdx — индекс в ИСХОДНОМ порядке вариантов вопроса */
@@ -308,6 +395,7 @@ export class DuelUI {
     const res = answerPending(m, origIdx);
     if (!res.ok) return;
     recordAnswer(this.state, res.correct); // stats {correct,total} — дуэль кормит pre/post-метрику
+    this.saveActive(); // снапшот матча после ответа
     if (res.correct) sfx.correct(); else sfx.wrong();
     const fb = els('duelQFeedback');
     if (fb) {
@@ -337,6 +425,7 @@ export class DuelUI {
     const r = endTurn(m); // внутри — ход бота (карты + ответы на вопросы)
     if (!r.ok) return;
     this.renderMatch();
+    this.saveActive();
     if (r.finished) this.finishMatch();
   }
 
@@ -353,7 +442,7 @@ export class DuelUI {
     else { xp = Math.max(1, Math.floor(df.reward.xp / 4)); coins = Math.max(1, Math.floor(df.reward.coins / 4)); }
     gainXP(this.state, xp);
     addCoins(this.state, coins);
-    if (this.ctx.persist) this.ctx.persist();
+    this.saveActive(); // матч завершён → activeMatch = null, persist
     if (res.winner === 'player') sfx.correct(); else sfx.wrong();
     const title = els('duelResultTitle');
     if (title) title.textContent = res.winner === 'player' ? t("j.duel.win") : res.winner === 'bot' ? t("j.duel.lose") : t("j.duel.draw");

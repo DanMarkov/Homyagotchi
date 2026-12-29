@@ -3,8 +3,8 @@ import { test } from 'node:test';
 import assert from 'node:assert';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { freshState } from '../src/core/store.js?v=64';
-import { validateDuelContent, DUEL_ROUNDS } from '../src/core/duel.js?v=64';
+import { freshState } from '../src/core/store.js?v=65';
+import { validateDuelContent, DUEL_ROUNDS } from '../src/core/duel.js?v=65';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 
@@ -72,7 +72,7 @@ const docStub = {
   body: makeEl('body')
 };
 const DUEL_IDS = [
-  'screen-duel', 'duelBrowse', 'duelMatch', 'duelStatsLine', 'duelDiffList',
+  'screen-duel', 'duelBrowse', 'duelMatch', 'duelStatsLine', 'duelResumeWrap', 'duelDiffList',
   'duelRound', 'duelEnergy', 'duelVsText', 'duelBotEmoji', 'duelStatus',
   'duelField', 'duelHand', 'duelLog', 'duelPlayerPet', 'duelResultPet',
   'btnDuelBack', 'btnDuelEndTurn', 'btnDuelNewMatch', 'btnDuelToMenu',
@@ -97,7 +97,7 @@ globalThis.localStorage = fakeStorage();
 globalThis.window = { document: docStub };
 globalThis.document = docStub;
 
-const { DuelUI } = await import('../src/render/duelUI.js?v=64');
+const { DuelUI } = await import('../src/render/duelUI.js?v=65');
 
 function newUI(state) {
   const toasts = [];
@@ -251,6 +251,7 @@ test('duelUI: полный матч до конца 6 раундов — бот 
   // интеграция: stats, duel-прогресс, persist
   assert.ok(state.stats.total >= 6, 'в stats записаны вопросы игрока: ' + state.stats.total);
   assert.ok(state.duel && state.duel.lastMatch, 'результат матча сохранён в state.duel');
+  assert.equal(state.duel.activeMatch, null, 'после финиша activeMatch очищен');
   assert.equal(state.duel.lastMatch.botId, 'bot_visher');
   assert.ok(persists() > 0, 'persist вызван');
   const wins = state.duel.wins, losses = state.duel.losses, draws = state.duel.draws;
@@ -295,4 +296,43 @@ test('duelUI: проводка в index.html/app.js — экран, скрипт
   assert.ok(uiSrc.includes('createMatch') && uiSrc.includes('answerPending') && uiSrc.includes('recordMatchResult'), 'UI гоняет движок');
   assert.ok(uiSrc.includes('recordAnswer'), 'вопросы идут в stats');
   assert.ok(uiSrc.includes('mountSprite'), 'аватар Хори — пиксель-арт');
+});
+
+test('duelUI: mid-game save + resume — activeMatch в state.duel, кнопка resume, вопрос восстанавливается', () => {
+  const state = freshState();
+  const { ui } = newUI(state);
+  ui.render();
+  ui.startMatch('easy');
+  assert.ok(state.duel.activeMatch, 'после старта матч сохранён в save');
+  assert.equal(typeof state.duel.activeMatch.rng, 'undefined', 'снапшот без функций');
+  assert.ok(state.duel.activeMatch.rngState && Number.isFinite(state.duel.activeMatch.rngState.seed), 'seed внутри снапшота');
+  // сыграли одну карту — вопрос открыт (pending попадёт в снапшот)
+  const m = ui.match;
+  const i = affordableIdx(m);
+  assert.ok(i >= 0, 'есть доступная карта');
+  handButtons()[i].click();
+  assert.equal(m.phase, 'question');
+  assert.ok(state.duel.activeMatch.pending, 'pending вопроса в снапшоте');
+  const q = m.pending.question;
+  // «перезагрузка»: новый UI поверх того же state
+  const ui2 = newUI(state).ui;
+  ui2.render();
+  const resumeBtns = byId['duelResumeWrap'].querySelectorAll('.duel-resume-btn');
+  assert.equal(resumeBtns.length, 1, 'кнопка «Продолжить дуэль» на browse');
+  resumeBtns[0].click();
+  assert.ok(ui2.match && !ui2.match.over, 'матч восстановлен из save');
+  assert.ok(!byId['duelMatch']._classes.has('hidden'), 'виден экран матча');
+  assert.ok(!byId['duelQPop']._classes.has('hidden'), 'модалка вопроса открыта снова');
+  assert.equal(byId['duelQText'].textContent, q.q, 'тот же вопрос после resume');
+  // отвечаем верно на восстановленном матче
+  const disp = ui2.lastOrder.indexOf(q.ok);
+  byId['duelQAnswers'].querySelectorAll('.duel-q-ans')[disp].click();
+  assert.equal(ui2.match.phase, 'play');
+  assert.equal(state.stats.total, 1, 'ответ в stats');
+  byId['duelQFeedback'].querySelectorAll('button')[0].click();
+  // abandon очищает activeMatch
+  byId['btnDuelBack'].click();
+  assert.equal(ui2.match, null);
+  assert.equal(state.duel.activeMatch, null, '«Назад» снимает матч из save');
+  assert.ok(!byId['duelBrowse']._classes.has('hidden'), 'назад на browse');
 });

@@ -1082,5 +1082,6 @@ export default {
  "j.duel.play": "Сыграть",
  "j.duel.hand": "Рука",
  "j.duel.empty-hand": "Рука пуста — жми «Завершить ход»",
- "j.duel.vs": "{you} : {bot}"
+ "j.duel.vs": "{you} : {bot}",
+ "j.duel.resume-duel": "⚔️ Продолжить дуэль"
 };
