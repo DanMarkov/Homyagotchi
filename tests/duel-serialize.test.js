@@ -7,8 +7,8 @@ import {
   DUEL_SECTORS, DUEL_MAX_PER_SECTOR,
   duelRngStep, newDuelSeed, createMatch, playCard, answerPending, endTurn,
   matchResult, serializeMatch, hydrateMatch, replayMatch
-} from '../src/core/duel.js?v=67';
-import { migrate, freshState, save, load, SAVE_VERSION } from '../src/core/store.js?v=67';
+} from '../src/core/duel.js?v=68';
+import { migrate, freshState, save, load, SAVE_VERSION } from '../src/core/store.js?v=68';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const duelJs = readFileSync(path.join(ROOT, 'content/duel.js'), 'utf8');
@@ -31,7 +31,7 @@ function miniContent() {
     sectors: DUEL_SECTORS.map((id) => ({ id, emoji: '❓' })),
     cards,
     bots: [{ id: 'botX', name: 'X', emoji: '🤖', rule: 'spamCheap', blurb: '', deck: cards.map((c) => c.id) }],
-    difficulties: [{ id: 'easy', level: 1, name: 'E', botId: 'botX', botSkill: 1, questionMix: { easy: 1, medium: 0, hard: 0 }, reward: { xp: 10, coins: 5 } }],
+    difficulties: [{ id: 'easy', level: 1, name: 'E', botId: 'botX', botSkill: 1, questionMix: { easy: 1, medium: 0, hard: 0 }, energyCurve: [2, 3, 4, 4, 4, 4], reward: { xp: 10, coins: 5 } }],
     questions: [q('q1', 'social'), q('q2', 'money'), q('q3', 'device'), q('q4', 'social')]
   };
 }
