@@ -2,7 +2,7 @@ import { test } from 'node:test';
 import assert from 'node:assert';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { validateDuelContent } from '../src/core/duel.js?v=63';
+import { validateDuelContent } from '../src/core/duel.js?v=64';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const CARDS_JSON = JSON.parse(readFileSync(path.join(ROOT, 'content/duel-cards.json'), 'utf8'));

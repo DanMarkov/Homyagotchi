@@ -6,9 +6,9 @@ import {
   normalizeFrText, levenshtein, speechGrade, compareSpeech,
   speechRecord, speechMastered, speechStreak, speechQueue, speechProgress,
   frState, SPEECH_MASTERY_STREAK, SPEECH_GREAT_PCT, SPEECH_CLOSE_PCT
-} from '../src/core/fr.js?v=63';
+} from '../src/core/fr.js?v=64';
 import { freshState, SAVE_VERSION } from '../src/core/store.js';
-import { t } from '../src/i18n.js?v=63';
+import { t } from '../src/i18n.js?v=64';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const WORDS = JSON.parse(readFileSync(path.join(ROOT, 'content/fr/words.json'), 'utf8'));
@@ -207,7 +207,7 @@ globalThis.localStorage = fakeStorage();
 globalThis.window = { document: docStub };
 globalThis.document = docStub;
 
-const { FrenchUI, speechRecognitionSupported } = await import('../src/ui/french.js?v=63');
+const { FrenchUI, speechRecognitionSupported } = await import('../src/ui/french.js?v=64');
 
 function newUI() {
   const state = freshState();
@@ -331,7 +331,7 @@ test('speech UI: browse-список «Répète» — все фразы + listen
   assert.ok(allDone && allDone.textContent === t('j.fr.speech-vse-usvoeny'));
 });
 
-test('speech wiring: index.html секция #frenchSpeech + data-i18n, french.js — webkitSpeechRecognition, кэш ?v=63', () => {
+test('speech wiring: index.html секция #frenchSpeech + data-i18n, french.js — webkitSpeechRecognition, кэш ?v=64', () => {
   const html = readFileSync(path.join(ROOT, 'index.html'), 'utf8');
   assert.ok(html.includes('id="frenchSpeech"'), '#frenchSpeech в index.html');
   assert.ok(html.includes('data-i18n="h.fr.repete"'), 'заголовок секции');

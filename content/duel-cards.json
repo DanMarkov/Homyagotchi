@@ -392,17 +392,17 @@
       "blurb": "Крадёт силу твоих карт: сильнейшая карта в секторе теряет 1.",
       "deck": [
         "dev_scam",
+        "dev_remote",
+        "money_vish",
         "dev_scam",
-        "money_backup",
-        "dev_cloud",
-        "soc_shot",
-        "money_2fa",
-        "dev_vpn",
-        "money_pm",
-        "dev_av",
-        "soc_block",
-        "money_freeze",
-        "dev_upd"
+        "money_tax",
+        "dev_lock",
+        "soc_dox",
+        "money_vcard",
+        "dev_upd",
+        "soc_phish",
+        "money_vish",
+        "dev_remote"
       ]
     }
   ],
@@ -412,7 +412,7 @@
       "level": 1,
       "name": "Новичок",
       "botId": "bot_visher",
-      "botSkill": 0.9,
+      "botSkill": 0.8,
       "questionMix": {
         "easy": 0.6,
         "medium": 0.3,
@@ -444,7 +444,7 @@
       "level": 3,
       "name": "Мастер обмана",
       "botId": "bot_bank",
-      "botSkill": 1.1,
+      "botSkill": 1.2,
       "questionMix": {
         "easy": 0.1,
         "medium": 0.4,

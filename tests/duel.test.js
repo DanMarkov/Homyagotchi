@@ -5,7 +5,7 @@ import {
   energyForRound, validateDuelContent, createMatch, playCard, answerPending,
   effectivePower, sectorPower, resolveField, botPickPlays, botAnswerChance,
   botTakeTurn, endTurn, matchResult, duelProgress, recordMatchResult
-} from '../src/core/duel.js?v=63';
+} from '../src/core/duel.js?v=64';
 
 /* ===== Фикстурный контент ===== */
 function fixture() {
@@ -326,7 +326,7 @@ test('duel: recordMatchResult/duelProgress — победа открывает �
 });
 
 /* ===== Миграция сохранения: SAVE_VERSION 11, s.duel (модуль 4) ===== */
-import { migrate, freshState, SAVE_VERSION } from '../src/core/store.js?v=63';
+import { migrate, freshState, SAVE_VERSION } from '../src/core/store.js?v=64';
 
 test('duel save: миграция v10 → v11 добавляет duel-дефолты, идемпотентна, freshState содержит duel', () => {
   assert.equal(SAVE_VERSION, 11);
@@ -358,4 +358,61 @@ test('duel save: существующий прогресс дуэлей пере
   assert.equal(d.wins, 6);
   assert.equal(d.unlocked, 3, 'cap 3');
   assert.equal(d.lastMatch.at, 99);
+});
+
+/* ===== Баланс (модуль 5): симуляция матчей на реальном контенте, сидированный rng ===== */
+import { readFileSync } from 'node:fs';
+import path from 'node:path';
+
+const ROOT_D = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
+const duelJsSrc = readFileSync(path.join(ROOT_D, 'content/duel.js'), 'utf8');
+const winD = {};
+new Function('window', duelJsSrc)(winD);
+const REAL = winD.__DUEL__;
+
+function mulberry32(a) {
+  return function () {
+    a |= 0; a = (a + 0x6D2B79F5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function simMatch(diffId, skill, rng) {
+  const m = createMatch(REAL, REAL.difficulties.find((d) => d.id === diffId).botId, diffId, { rng });
+  while (!m.over) {
+    for (;;) {
+      const i = m.player.hand.findIndex((cid) => {
+        const c = m.cardMap[cid];
+        return c.cost <= m.energy.player && m.sectors[c.sector].player.length < DUEL_MAX_PER_SECTOR;
+      });
+      if (i < 0) break;
+      const r = playCard(m, 'player', i);
+      if (!r.ok) break;
+      const q = r.question;
+      answerPending(m, rng() < skill ? q.ok : (q.ok + 1) % q.a.length);
+    }
+    if (!endTurn(m).ok) break;
+  }
+  return m.result.winner;
+}
+
+function winRate(diffId, skill, seed, n = 120) {
+  let w = 0;
+  for (let i = 0; i < n; i++) if (simMatch(diffId, skill, mulberry32(seed + i * 7919)) === 'player') w++;
+  return w / n;
+}
+
+test('duel balance: монотонная сложность easy > medium > hard (детерминированные сиды)', () => {
+  const perfect = ['easy', 'medium', 'hard'].map((d) => winRate(d, 1, 1));
+  assert.ok(perfect[0] >= 0.65, 'easy при идеальной игре: ' + perfect[0]);
+  assert.ok(perfect[0] > perfect[1] && perfect[1] > perfect[2], 'монотонно easy>medium>hard: ' + perfect.join(','));
+  const mid = ['easy', 'medium', 'hard'].map((d) => winRate(d, 0.6, 2));
+  assert.ok(mid[2] < 0.5, 'hard при skill 0.6 < 50%: ' + mid[2]);
+  assert.ok(mid[0] > mid[1] && mid[1] > mid[2], 'монотонно при skill 0.6: ' + mid.join(','));
+  // бот отвечает с вероятностью по сложности: easy < medium < hard (BOT_ANSWER_P × botSkill)
+  const m = createMatch(REAL, 'bot_bank', 'hard', { rng: mulberry32(5) });
+  const chances = ['easy', 'medium', 'hard'].map((diff) => botAnswerChance(m, { diff }));
+  assert.ok(chances[0] < chances[1] && chances[1] < chances[2], 'p ответа бота растёт: ' + chances.join(','));
 });

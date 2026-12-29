@@ -1,7 +1,7 @@
-import { t } from '../i18n.js?v=63';
-import { makeRoomSprites, makeHamsterSprites, makeSkySprites } from './sprites.js?v=63';
-import { petState, PET_STATES } from '../core/pet.js?v=63';
-import { dayPhase, SKIES } from './daynight.js?v=63';
+import { t } from '../i18n.js?v=64';
+import { makeRoomSprites, makeHamsterSprites, makeSkySprites } from './sprites.js?v=64';
+import { petState, PET_STATES } from '../core/pet.js?v=64';
+import { dayPhase, SKIES } from './daynight.js?v=64';
 
 export const ROOM_POINTS = [
   { id: 'book', x: 136, y: 130, r: 34, get label() { return t("j.scene.dnevnik-statistika-2"); } },
