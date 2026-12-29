@@ -75,3 +75,34 @@ test("kawaii: mobilnaya verstka 767px — nizhniy ryad skryt, verhiy vidim (kak 
   assert.ok(m[0].includes('.room-actions-bottom { display: none; }'), 'nizhniy ryad skryt na mobilnykh');
   assert.ok(!m[0].includes('.room-actions-top { display: none; }'), 'verhniy ryad NE skryt na mobilnykh');
 });
+
+test("kawaii-concept: deep-varianty palitry i white/rose v :root (kak v makete)", () => {
+  for (const v of ['--kawaii-blush-deep: #FF8FAB', '--kawaii-mint-deep: #52DF6C', '--kawaii-sky-deep: #7EC0EE',
+    '--kawaii-lavender-deep: #9B7FD4', '--kawaii-rose: #E0335A', '--kawaii-white: #FFFDFB']) {
+    assert.ok(html.includes(v + ';'), `index.html: ${v};`);
+  }
+  assert.ok(html.includes('--card: var(--kawaii-white);'), '--card -> kawaii-white');
+});
+
+test("kawaii-concept: fon stranicy — polosy blush #FDEEF3/#FDE7EE; komnata — stena #DFF3FD s tochkami, pol #F2D9B8", () => {
+  assert.ok(/repeating-linear-gradient\(0deg, #FDEEF3 0 32px, #FDE7EE 32px 64px\)/.test(html), 'polosatyy fon stranicy');
+  assert.ok(!/linear-gradient\(rgba\(59,43,51,\.05\) 2px/.test(html), 'stmaya setka ubrana');
+  assert.ok(html.includes('background-color: #DFF3FD;'), 'stena komnaty #DFF3FD');
+  assert.ok(/radial-gradient\(rgba\(255,255,255,\.65\) 2\.5px, transparent 3px\)/.test(html), 'tochki na stene');
+  assert.ok(html.includes('background: #F2D9B8;'), 'pol komnaty #F2D9B8');
+});
+
+test("kawaii-concept: mapping knopok — play blush-deep, duel lavender, stats blush, hori sky, teoriya mint, nastroyki butter", () => {
+  assert.ok(html.includes('.room-action-btn.play { background: var(--kawaii-blush-deep); }'), 'play -> blush-deep');
+  assert.ok(html.includes('.room-action-btn.duel { background: var(--kawaii-lavender); }'), 'duel -> lavender');
+  assert.ok(html.includes('.room-action-btn.stats { background: var(--kawaii-blush); }'), 'stats -> blush');
+  assert.ok(html.includes('.room-action-btn.hori { background: var(--kawaii-sky); }'), 'hori -> sky');
+  assert.ok(html.includes('.room-btn-theory { background: var(--kawaii-mint); }'), 'teoriya -> mint');
+  assert.ok(html.includes('.room-btn-settings { background: var(--kawaii-butter); }'), 'nastroyki -> butter');
+});
+
+test("kawaii-concept: knopka — hover-lift translateY(-3px)/ten 0 9px 0, blik vysotoy 7px", () => {
+  assert.ok(/\.btn:hover \{ transform: translateY\(-3px\); box-shadow: 0 9px 0 var\(--kawaii-shadow\); \}/.test(html), '.btn:hover lift');
+  assert.ok(/\.btn::after \{[^}]*height: 7px/.test(html), 'blik height 7px');
+  assert.ok(/\.btn::after \{[^}]*border-radius: 99px/.test(html), 'blik radius 99px');
+});
