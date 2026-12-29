@@ -20,6 +20,19 @@ export const DUEL_MAX_ENERGY = 4;
 /* Вероятность ВЕРНОГО ответа бота по сложности вопроса (спецификация). */
 export const BOT_ANSWER_P = { easy: 0.55, medium: 0.70, hard: 0.85 };
 
+/* ===== Детерминированный seeded RNG (mulberry32-вариант) =====
+   Состояние rng — сериализуемый объект { seed, calls }; каждый шаг — чистая функция от него.
+   Поэтому матч = сериализуемое состояние, и его можно воспроизвести из seed (replay). */
+export function duelRngStep(st) {
+  st.calls = (st.calls + 1) >>> 0;
+  let a = (st.seed + Math.imul(st.calls, 0x6D2B79F5)) >>> 0;
+  let t = Math.imul(a ^ (a >>> 15), 1 | a);
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+}
+/* новый seed для матча (UI) */
+export function newDuelSeed() { return (Math.random() * 0x100000000) >>> 0; }
+
 export const ABILITY_KINDS = [
   'none',               // нет способности
   'blockFirstEnemy',    // первая карта врага в секторе не активирует способность (остаётся гипотезой)
@@ -104,14 +117,30 @@ export function validateDuelContent(d, eventIds) {
 }
 
 /* ===== Создание матча ===== */
+/* Несериализуемые ссылки движка (content/cardMap/bot/difficulty/rng) — non-enumerable,
+   чтобы JSON.stringify(match) давал чистое сериализуемое состояние матча. */
+function attachMatchRefs(match, refs) {
+  for (const k of ['content', 'cardMap', 'bot', 'difficulty', 'rng']) {
+    Object.defineProperty(match, k, { value: refs[k], writable: true, configurable: true, enumerable: false });
+  }
+}
+
 export function createMatch(content, botId, difficultyId, opts = {}) {
-  const rng = opts.rng || Math.random;
   const bot = (content.bots || []).find((b) => b.id === botId);
   const difficulty = (content.difficulties || []).find((d) => d.id === difficultyId);
   if (!bot) throw new Error('unknown bot: ' + botId);
   if (!difficulty) throw new Error('unknown difficulty: ' + difficultyId);
   const cardMap = {};
   (content.cards || []).forEach((c) => { cardMap[c.id] = c; });
+  // seeded RNG: сериализуемое состояние {seed, calls}; без seed — opts.rng/Math.random (legacy, не сериализуется)
+  let rngState = null;
+  let rng;
+  if (opts.seed !== undefined && opts.seed !== null) {
+    rngState = { seed: opts.seed >>> 0, calls: 0 };
+    rng = () => duelRngStep(rngState);
+  } else {
+    rng = opts.rng || Math.random;
+  }
   const playerDeckIds = content.playerDeck && content.playerDeck.length ? content.playerDeck : (content.cards || []).map((c) => c.id);
   const mk = (side, deckIds) => {
     const deck = shuffle(deckIds, rng);
@@ -120,7 +149,6 @@ export function createMatch(content, botId, difficultyId, opts = {}) {
   const sectors = {};
   DUEL_SECTORS.forEach((s) => { sectors[s] = { player: [], bot: [] }; });
   const match = {
-    content, cardMap, bot, difficulty, rng,
     round: 1,
     energy: { player: energyForRound(1), bot: energyForRound(1) },
     phase: 'play', // play | question | end
@@ -134,10 +162,46 @@ export function createMatch(content, botId, difficultyId, opts = {}) {
     over: false,
     result: null,
     stats: { player: { c: 0, t: 0 }, bot: { c: 0, t: 0 } },
-    uid: 0
+    uid: 0,
+    botId: bot.id,
+    difficultyId: difficulty.id,
+    rngState // {seed, calls} | null
   };
+  attachMatchRefs(match, { content, cardMap, bot, difficulty, rng });
   pushLog(match, { t: 'start', bot: bot.id, difficulty: difficulty.id });
   return match;
+}
+
+/* ===== Сериализация матча: mid-game save / resume / replay =====
+   serializeMatch → чистый JSON-объект (ссылки non-enumerable отваливаются сами).
+   hydrateMatch — восстановить ссылки из контента по botId/difficultyId. */
+export function serializeMatch(match) {
+  return JSON.parse(JSON.stringify(match));
+}
+
+export function hydrateMatch(data, content) {
+  if (!data || typeof data !== 'object') throw new Error('hydrateMatch: bad data');
+  const bot = (content.bots || []).find((b) => b.id === data.botId);
+  const difficulty = (content.difficulties || []).find((d) => d.id === data.difficultyId);
+  if (!bot) throw new Error('hydrateMatch: unknown bot ' + data.botId);
+  if (!difficulty) throw new Error('hydrateMatch: unknown difficulty ' + data.difficultyId);
+  const cardMap = {};
+  (content.cards || []).forEach((c) => { cardMap[c.id] = c; });
+  if (!data.rngState || typeof data.rngState !== 'object' || !Number.isFinite(data.rngState.seed)) data.rngState = { seed: 1, calls: 0 };
+  data.rngState.calls = data.rngState.calls >>> 0;
+  attachMatchRefs(data, { content, cardMap, bot, difficulty, rng: () => duelRngStep(data.rngState) });
+  return data;
+}
+
+/* replay: чистое воспроизведение матча из seed + списка команд [{t:'play',side,handIdx},{t:'answer',idx},{t:'endTurn'}] */
+export function replayMatch(content, botId, difficultyId, seed, commands) {
+  const m = createMatch(content, botId, difficultyId, { seed });
+  for (const c of commands || []) {
+    if (c.t === 'play') playCard(m, c.side || 'player', c.handIdx);
+    else if (c.t === 'answer') answerPending(m, c.idx);
+    else if (c.t === 'endTurn') endTurn(m);
+  }
+  return m;
 }
 
 export function cardOf(match, cardId) { return match.cardMap[cardId]; }
@@ -465,17 +529,23 @@ function drawUp(match, side) {
 /* ===== Итог матча: кто контролирует больше секторов ===== */
 export function matchResult(match) {
   const score = { player: 0, bot: 0 };
+  const total = { player: 0, bot: 0 }; // суммарная сила всех карт стороны (для tie-break)
   const sectorsWon = { player: 0, bot: 0 };
   const detail = {};
   for (const s of DUEL_SECTORS) {
     const p = sectorPower(match, 'player', s);
     const b = sectorPower(match, 'bot', s);
     detail[s] = { player: p, bot: b };
+    total.player += p;
+    total.bot += b;
     if (p > b) { sectorsWon.player++; score.player += p; }
     else if (b > p) { sectorsWon.bot++; score.bot += b; }
   }
-  const winner = sectorsWon.player > sectorsWon.bot ? 'player' : sectorsWon.bot > sectorsWon.player ? 'bot' : 'draw';
-  return { winner, sectorsWon, score, detail };
+  // правило референса: больше секторов побеждает; при равенстве секторов — по суммарной силе
+  let winner;
+  if (sectorsWon.player !== sectorsWon.bot) winner = sectorsWon.player > sectorsWon.bot ? 'player' : 'bot';
+  else winner = total.player > total.bot ? 'player' : total.bot > total.player ? 'bot' : 'draw';
+  return { winner, sectorsWon, score, total, detail };
 }
 
 /* ===== Прогресс дуэлей в сохранении (модуль 4): разблокировка уровней ===== */

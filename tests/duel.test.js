@@ -5,7 +5,7 @@ import {
   energyForRound, validateDuelContent, createMatch, playCard, answerPending,
   effectivePower, sectorPower, resolveField, botPickPlays, botAnswerChance,
   botTakeTurn, endTurn, matchResult, duelProgress, recordMatchResult
-} from '../src/core/duel.js?v=64';
+} from '../src/core/duel.js?v=65';
 
 /* ===== Фикстурный контент ===== */
 function fixture() {
@@ -294,7 +294,12 @@ test('duel: endTurn — 6 раундов → over + result со сравнени
   const expB = DUEL_SECTORS.filter((sec) => res.detail[sec].bot > res.detail[sec].player).length;
   assert.equal(res.sectorsWon.player, expP);
   assert.equal(res.sectorsWon.bot, expB);
-  assert.equal(res.winner, expP > expB ? 'player' : expB > expP ? 'bot' : 'draw');
+  // tie-break по суммарной силе при равенстве секторов (правило Кванты)
+  const totP = DUEL_SECTORS.reduce((a, s) => a + res.detail[s].player, 0);
+  const totB = DUEL_SECTORS.reduce((a, s) => a + res.detail[s].bot, 0);
+  assert.deepEqual(res.total, { player: totP, bot: totB });
+  const expWinner = expP > expB ? 'player' : expB > expP ? 'bot' : (totP > totB ? 'player' : totB > totP ? 'bot' : 'draw');
+  assert.equal(res.winner, expWinner);
   assert.ok(m.log.some((l) => l.t === 'result'));
 
   const m2 = newMatch(0.5);
@@ -326,30 +331,30 @@ test('duel: recordMatchResult/duelProgress — победа открывает �
 });
 
 /* ===== Миграция сохранения: SAVE_VERSION 11, s.duel (модуль 4) ===== */
-import { migrate, freshState, SAVE_VERSION } from '../src/core/store.js?v=64';
+import { migrate, freshState, SAVE_VERSION } from '../src/core/store.js?v=65';
 
-test('duel save: миграция v10 → v11 добавляет duel-дефолты, идемпотентна, freshState содержит duel', () => {
-  assert.equal(SAVE_VERSION, 11);
+test('duel save: миграция v10 → v12 добавляет duel-дефолты + activeMatch, идемпотентна, freshState содержит duel', () => {
+  assert.equal(SAVE_VERSION, 12);
   const v10 = { version: 10, coins: 5, stats: { correct: 1, total: 2 } };
   const s = migrate(v10);
-  assert.equal(s.version, 11);
-  assert.deepEqual(s.duel, { unlocked: 1, wins: 0, losses: 0, draws: 0, lastMatch: null });
+  assert.equal(s.version, 12);
+  assert.deepEqual(s.duel, { unlocked: 1, wins: 0, losses: 0, draws: 0, lastMatch: null, activeMatch: null });
   assert.equal(s.coins, 5, 'прочие поля не тронуты');
   assert.deepEqual(s.stats, { correct: 1, total: 2 });
   const s2 = migrate(s); // повторный прогон идемпотентен
-  assert.equal(s2.version, 11);
+  assert.equal(s2.version, 12);
   assert.deepEqual(s2.duel, s.duel);
-  assert.deepEqual(freshState().duel, { unlocked: 1, wins: 0, losses: 0, draws: 0, lastMatch: null });
-  const s3 = migrate({ version: 1 }); // старый save проходит всю цепочку до 11
-  assert.equal(s3.version, 11);
-  assert.ok(s3.duel && s3.duel.unlocked === 1);
+  assert.deepEqual(freshState().duel, { unlocked: 1, wins: 0, losses: 0, draws: 0, lastMatch: null, activeMatch: null });
+  const s3 = migrate({ version: 1 }); // старый save проходит всю цепочку до 12
+  assert.equal(s3.version, 12);
+  assert.ok(s3.duel && s3.duel.unlocked === 1 && s3.duel.activeMatch === null);
 });
 
 test('duel save: существующий прогресс дуэлей переживает миграцию; recordMatchResult поверх мигрированного state', () => {
   const lastMatch = { botId: 'bot_bank', difficultyId: 'hard', winner: 'player', sectorsWon: { player: 3, bot: 0 }, at: 42 };
   const v10 = { version: 10, duel: { unlocked: 3, wins: 5, losses: 2, draws: 1, lastMatch } };
   const s = migrate(v10);
-  assert.deepEqual(s.duel, v10.duel, 'duel не перезаписан миграцией');
+  assert.deepEqual(s.duel, { ...v10.duel, activeMatch: null }, 'duel сохранён, добавлен только activeMatch');
   const p = duelProgress(s);
   assert.equal(p.unlocked, 3);
   assert.equal(p.wins, 5);
@@ -415,4 +420,15 @@ test('duel balance: монотонная сложность easy > medium > hard
   const m = createMatch(REAL, 'bot_bank', 'hard', { rng: mulberry32(5) });
   const chances = ['easy', 'medium', 'hard'].map((diff) => botAnswerChance(m, { diff }));
   assert.ok(chances[0] < chances[1] && chances[1] < chances[2], 'p ответа бота растёт: ' + chances.join(','));
+});
+
+test('duel save: миграция v11→v12 сохраняет activeMatch (mid-game матч не теряется)', () => {
+  const active = { round: 3, phase: 'play', botId: 'bot_fisher', difficultyId: 'medium', rngState: { seed: 777, calls: 42 }, sectors: {}, log: [] };
+  const v11 = { version: 11, coins: 9, duel: { unlocked: 2, wins: 1, losses: 0, draws: 0, lastMatch: { botId: 'bot_visher' }, activeMatch: active } };
+  const s = migrate(v11);
+  assert.equal(s.version, 12);
+  assert.equal(s.coins, 9);
+  assert.equal(s.duel.wins, 1);
+  assert.deepEqual(s.duel.activeMatch, active, 'activeMatch пережил миграцию без изменений');
+  assert.deepEqual(s.duel.lastMatch, { botId: 'bot_visher' });
 });

@@ -1,5 +1,5 @@
 const SAVE_KEY = 'khomyagochi_pixel';
-const SAVE_VERSION = 11;
+const SAVE_VERSION = 12;
 
 const DEFAULT_STATE = () => ({
   version: SAVE_VERSION,
@@ -24,7 +24,7 @@ const DEFAULT_STATE = () => ({
   seenEvents: [], // пилот: id встреченных security-событий (счётчик «Сценарии: X из 15»)
   quiz: { pre: null, post: null, postOffered: false }, // пилот: pre/post-тест «Проверь себя», результат { pct, at, byType: { text: {c,t}, spot: {c,t} } }
   pilotCode: '', // пилот: код участника (напр. BGU2027) — в начале выгрузки результатов
-  duel: { unlocked: 1, wins: 0, losses: 0, draws: 0, lastMatch: null } // «Кибердуэль»: прогресс уровней + счёт + последний матч (миграция 10→11)
+  duel: { unlocked: 1, wins: 0, losses: 0, draws: 0, lastMatch: null, activeMatch: null } // «Кибердуэль»: прогресс + последний матч + активный матч (миграции 10→11, 11→12)
 });
 
 const MIGRATIONS = {
@@ -117,6 +117,13 @@ const MIGRATIONS = {
     if (!Number.isInteger(s.duel.losses) || s.duel.losses < 0) s.duel.losses = 0;
     if (!Number.isInteger(s.duel.draws) || s.duel.draws < 0) s.duel.draws = 0;
     if (!s.duel.lastMatch || typeof s.duel.lastMatch !== 'object') s.duel.lastMatch = null;
+    return s;
+  },
+  11: (s) => {
+    s.version = 12;
+    // «Кибердуэль»: активный (незавершённый) матч — сериализованное состояние движка; старый прогресс не теряется
+    if (!s.duel || typeof s.duel !== 'object') s.duel = { unlocked: 1, wins: 0, losses: 0, draws: 0, lastMatch: null };
+    if (s.duel.activeMatch === undefined) s.duel.activeMatch = null;
     return s;
   }
 };

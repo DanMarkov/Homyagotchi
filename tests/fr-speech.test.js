@@ -6,9 +6,9 @@ import {
   normalizeFrText, levenshtein, speechGrade, compareSpeech,
   speechRecord, speechMastered, speechStreak, speechQueue, speechProgress,
   frState, SPEECH_MASTERY_STREAK, SPEECH_GREAT_PCT, SPEECH_CLOSE_PCT
-} from '../src/core/fr.js?v=64';
+} from '../src/core/fr.js?v=65';
 import { freshState, SAVE_VERSION } from '../src/core/store.js';
-import { t } from '../src/i18n.js?v=64';
+import { t } from '../src/i18n.js?v=65';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const WORDS = JSON.parse(readFileSync(path.join(ROOT, 'content/fr/words.json'), 'utf8'));
@@ -100,7 +100,7 @@ test('speech: SRS — 3 успешных подряд → mastered 🗣, оши�
   const s = freshState();
   assert.deepEqual(frState(s).speech, {}); // ленивая инициализация
   assert.equal(SPEECH_MASTERY_STREAK, 3);
-  assert.equal(SAVE_VERSION, 11, 'speech ленивый, как articles — без отдельной миграции (есть только миграция 10→11 под duel)');
+  assert.equal(SAVE_VERSION, 12, 'speech ленивый, как articles — без отдельной миграции');
 
   assert.equal(speechMastered(s, 'ph_x'), false);
   let r = speechRecord(s, 'ph_x', 'great', 1);
@@ -207,7 +207,7 @@ globalThis.localStorage = fakeStorage();
 globalThis.window = { document: docStub };
 globalThis.document = docStub;
 
-const { FrenchUI, speechRecognitionSupported } = await import('../src/ui/french.js?v=64');
+const { FrenchUI, speechRecognitionSupported } = await import('../src/ui/french.js?v=65');
 
 function newUI() {
   const state = freshState();
@@ -331,7 +331,7 @@ test('speech UI: browse-список «Répète» — все фразы + listen
   assert.ok(allDone && allDone.textContent === t('j.fr.speech-vse-usvoeny'));
 });
 
-test('speech wiring: index.html секция #frenchSpeech + data-i18n, french.js — webkitSpeechRecognition, кэш ?v=64', () => {
+test('speech wiring: index.html секция #frenchSpeech + data-i18n, french.js — webkitSpeechRecognition, кэш ?v=65', () => {
   const html = readFileSync(path.join(ROOT, 'index.html'), 'utf8');
   assert.ok(html.includes('id="frenchSpeech"'), '#frenchSpeech в index.html');
   assert.ok(html.includes('data-i18n="h.fr.repete"'), 'заголовок секции');

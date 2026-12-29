@@ -1082,5 +1082,6 @@ export default {
  "j.duel.play": "Play",
  "j.duel.hand": "Hand",
  "j.duel.empty-hand": "Hand empty — press “End turn”",
- "j.duel.vs": "{you} : {bot}"
+ "j.duel.vs": "{you} : {bot}",
+ "j.duel.resume-duel": "⚔️ Resume duel"
 };

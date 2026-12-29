@@ -5,7 +5,7 @@ import path from 'node:path';
 import {
   validateDelf, gradeDelfAnswers, timerText, countWords,
   delfSetDone, markDelfSetDone, delfProgress, frState, DELF_READING_MINUTES
-} from '../src/core/fr.js?v=64';
+} from '../src/core/fr.js?v=65';
 import { freshState, migrate, SAVE_VERSION } from '../src/core/store.js';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
@@ -126,8 +126,8 @@ test('countWords: пробелы, пусто, пунктуация', () => {
 
 /* ================= миграция v9→v10 и прогресс сетов ================= */
 
-test('migrate: v9→v11 (через v10) добавляет fr.delf.sets, старые данные fr не теряются', () => {
-  assert.equal(SAVE_VERSION, 11);
+test('migrate: v9→v12 (через v10, v11) добавляет fr.delf.sets, старые данные fr не теряются', () => {
+  assert.equal(SAVE_VERSION, 12);
   const v9 = { version: 9, coins: 5, fr: { boxes: { w_bonjour: { box: 3, nextReview: 999 } }, lessons: { l1: { done: true } } } };
   const s = migrate(v9);
   assert.equal(s.version, SAVE_VERSION);
@@ -218,7 +218,7 @@ globalThis.localStorage = fakeStorage();
 globalThis.window = { document: docStub };
 globalThis.document = docStub;
 
-const { FrenchUI } = await import('../src/ui/french.js?v=64');
+const { FrenchUI } = await import('../src/ui/french.js?v=65');
 
 let uiRef = null;
 after(() => { try { if (uiRef) uiRef.clearDelfTimer(); } catch (e) {} });
