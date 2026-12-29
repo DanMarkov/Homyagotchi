@@ -3,8 +3,8 @@ import { test } from 'node:test';
 import assert from 'node:assert';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { freshState } from '../src/core/store.js?v=65';
-import { validateDuelContent, DUEL_ROUNDS } from '../src/core/duel.js?v=65';
+import { freshState } from '../src/core/store.js?v=66';
+import { validateDuelContent, DUEL_ROUNDS } from '../src/core/duel.js?v=66';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 
@@ -97,7 +97,7 @@ globalThis.localStorage = fakeStorage();
 globalThis.window = { document: docStub };
 globalThis.document = docStub;
 
-const { DuelUI } = await import('../src/render/duelUI.js?v=65');
+const { DuelUI } = await import('../src/render/duelUI.js?v=66');
 
 function newUI(state) {
   const toasts = [];
@@ -287,6 +287,9 @@ test('duelUI: проводка в index.html/app.js — экран, скрипт
   assert.ok(html.includes('id="duelQPop"') && html.includes('id="duelResultPop"'), 'модалки дуэли');
   assert.ok(html.includes('id="btnPlay"'), 'кнопка «Играть» = btnPlay (без data-goto)');
   assert.ok(!html.includes('class="room-action-btn play" data-goto="game"'), 'data-goto="game" убран с room-кнопки');
+  const home = html.split('id="screen-home"')[1].split('id="screen-stats"')[0];
+  assert.ok(/class="room-action-btn duel" data-goto="duel"/.test(home), 'прямой вход «Кибердуэль» на главном экране (screen-home, data-goto="duel")');
+  assert.ok(home.includes('data-i18n="h.duel.title"'), 'лейбл дуэль-кнопки через i18n');
   const app = readFileSync(path.join(ROOT, 'src/ui/app.js'), 'utf8');
   assert.ok(app.includes("'duel'"), 'duel в SCREENS');
   assert.ok(app.includes('duelUI.render()'), 'gotoScreen → duelUI.render()');
@@ -296,6 +299,21 @@ test('duelUI: проводка в index.html/app.js — экран, скрипт
   assert.ok(uiSrc.includes('createMatch') && uiSrc.includes('answerPending') && uiSrc.includes('recordMatchResult'), 'UI гоняет движок');
   assert.ok(uiSrc.includes('recordAnswer'), 'вопросы идут в stats');
   assert.ok(uiSrc.includes('mountSprite'), 'аватар Хори — пиксель-арт');
+});
+
+test('duelUI: duelResumeWrap показывается только при state.duel.activeMatch', () => {
+  const state = freshState();
+  const { ui } = newUI(state);
+  ui.render(); // browse, activeMatch нет
+  assert.equal(byId['duelResumeWrap'].querySelectorAll('.duel-resume-btn').length, 0, 'без activeMatch кнопки resume нет');
+  ui.startMatch('easy');
+  assert.ok(state.duel.activeMatch, 'после старта матч сохранён в save');
+  ui.match = null; // «выход» в меню — снова browse
+  ui.render();
+  assert.equal(byId['duelResumeWrap'].querySelectorAll('.duel-resume-btn').length, 1, 'при activeMatch кнопка resume есть');
+  state.duel.activeMatch = null;
+  ui.render();
+  assert.equal(byId['duelResumeWrap'].querySelectorAll('.duel-resume-btn').length, 0, 'после очистки activeMatch кнопки нет');
 });
 
 test('duelUI: mid-game save + resume — activeMatch в state.duel, кнопка resume, вопрос восстанавливается', () => {
