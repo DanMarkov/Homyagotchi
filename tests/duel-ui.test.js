@@ -296,7 +296,15 @@ test('duelUI: проводка в index.html/app.js — экран, скрипт
   assert.ok(app.includes('playModePop') && app.includes('btnPlay'), 'wiring подменю режима');
   assert.ok(app.includes('window.__DUEL__'), 'контент дуэли из window.__DUEL__');
   const uiSrc = readFileSync(path.join(ROOT, 'src/render/duelUI.js'), 'utf8');
-  assert.ok(uiSrc.includes('createMatch') && uiSrc.includes('answerPending') && uiSrc.includes('recordMatchResult'), 'UI гоняет движок');
+  assert.ok(uiSrc.includes('createMatch') && uiSrc.includes('recordMatchResult'), 'UI гоняет движок');
+  // P1 command API: UI ходит ТОЛЬКО через duelCommand, прямых вызовов playCard/answerPending/endTurn(m) нет
+  const imp = uiSrc.match(/import\s*\{[^}]*\}\s*from\s*'\.\.\/core\/duel\.js[^']*'/s);
+  assert.ok(imp && imp[0].includes('duelCommand'), 'UI импортирует duelCommand');
+  assert.ok(imp && !/playCard|answerPending|endTurn/.test(imp[0]), 'UI НЕ импортирует прямые функции движка');
+  const noComments = uiSrc.replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/[^\n]*/g, '');
+  assert.ok(!/\bplayCard\s*\(/.test(noComments) && !/\banswerPending\s*\(/.test(noComments), 'в duelUI нет прямых вызовов playCard/answerPending');
+  assert.ok(!/\bendTurn\s*\(\s*m\b/.test(noComments), 'в duelUI нет прямого endTurn(m) — только duelCommand');
+  assert.ok((noComments.match(/duelCommand\(m, \{ type:/g) || []).length >= 3, 'все три хода UI (play/answer/endTurn) через duelCommand');
   assert.ok(uiSrc.includes('recordAnswer'), 'вопросы идут в stats');
   assert.ok(uiSrc.includes('mountSprite'), 'аватар Хори — пиксель-арт');
 });

@@ -197,9 +197,9 @@ export function hydrateMatch(data, content) {
 export function replayMatch(content, botId, difficultyId, seed, commands) {
   const m = createMatch(content, botId, difficultyId, { seed });
   for (const c of commands || []) {
-    if (c.t === 'play') playCard(m, c.side || 'player', c.handIdx);
-    else if (c.t === 'answer') answerPending(m, c.idx);
-    else if (c.t === 'endTurn') endTurn(m);
+    if (c.t === 'play') duelCommand(m, { type: 'play', side: c.side || 'player', handIdx: c.handIdx });
+    else if (c.t === 'answer') duelCommand(m, { type: 'answer', idx: c.idx });
+    else if (c.t === 'endTurn') duelCommand(m, { type: 'endTurn' });
   }
   return m;
 }
@@ -480,7 +480,7 @@ export function botTakeTurn(match) {
   if (match.over || match.phase !== 'play') return { ok: false };
   const events = [];
   for (const play of botPickPlays(match)) {
-    const r = playCard(match, 'bot', play.handIdx);
+    const r = duelCommand(match, { type: 'play', side: 'bot', handIdx: play.handIdx });
     if (!r.ok) continue;
     const chance = botAnswerChance(match, r.question);
     const roll = match.rng();
@@ -492,7 +492,7 @@ export function botTakeTurn(match) {
       const wrongs = r.question.a.map((_, i) => i).filter((i) => i !== r.question.ok);
       idx = wrongs[Math.floor(match.rng() * wrongs.length)];
     }
-    const ans = answerPending(match, idx);
+    const ans = duelCommand(match, { type: 'answer', idx });
     events.push({ play: r.inst, correct: ans.correct, tip: ans.tip, events: ans.events });
   }
   return { ok: true, events };
@@ -519,6 +519,20 @@ export function endTurn(match) {
   resolveField(match);
   pushLog(match, { t: 'round', n: match.round, energy: match.energy.player });
   return { ok: true, bot: botRes, finished: false };
+}
+
+/* ===== Command API (тонкая обёртка, НЕ переписывает движок): единая точка входа для UI и бота.
+   cmd: { type:'play', side, handIdx } | { type:'answer', idx } | { type:'endTurn' }  (+ позже 'surrender')
+   Возвращает результат делегата + log: только НОВЫЕ записи match.log, появившиеся за эту команду. */
+export function duelCommand(match, cmd) {
+  if (!cmd || typeof cmd !== 'object') return { ok: false, error: 'no-command', log: [] };
+  const before = match.log.length;
+  let res;
+  if (cmd.type === 'play') res = playCard(match, cmd.side || 'player', cmd.handIdx);
+  else if (cmd.type === 'answer') res = answerPending(match, cmd.idx);
+  else if (cmd.type === 'endTurn') res = endTurn(match);
+  else return { ok: false, error: 'unknown-command', log: [] };
+  return Object.assign({}, res, { log: match.log.slice(before) });
 }
 
 function drawUp(match, side) {

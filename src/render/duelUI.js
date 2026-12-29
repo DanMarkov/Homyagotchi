@@ -9,7 +9,7 @@ import { sfx } from '../ui/audio.js?v=66';
 import { gainXP, addCoins, recordAnswer, shuffleOrder } from '../core/game.js?v=66';
 import {
   DUEL_SECTORS, DUEL_ROUNDS,
-  createMatch, playCard, answerPending, endTurn,
+  createMatch, duelCommand,
   effectivePower, sectorPower, duelProgress, recordMatchResult,
   serializeMatch, hydrateMatch, newDuelSeed
 } from '../core/duel.js?v=66';
@@ -341,7 +341,7 @@ export class DuelUI {
   tryPlay(i) {
     const m = this.match;
     if (!m || m.over || m.phase !== 'play') return;
-    const r = playCard(m, 'player', i);
+    const r = duelCommand(m, { type: 'play', side: 'player', handIdx: i }); // UI ходит ТОЛЬКО через duelCommand
     if (!r.ok) {
       if (r.error === 'energy' && this.ctx.toast) this.ctx.toast(t("j.duel.no-energy"));
       else if (r.error === 'sector-full' && this.ctx.toast) this.ctx.toast(t("j.duel.sector-full"));
@@ -392,7 +392,7 @@ export class DuelUI {
     const q = m.pending.question;
     const box = els('duelQAnswers');
     if (box) box.querySelectorAll('.duel-q-ans').forEach((b) => { b.disabled = true; });
-    const res = answerPending(m, origIdx);
+    const res = duelCommand(m, { type: 'answer', idx: origIdx });
     if (!res.ok) return;
     recordAnswer(this.state, res.correct); // stats {correct,total} — дуэль кормит pre/post-метрику
     this.saveActive(); // снапшот матча после ответа
@@ -422,7 +422,7 @@ export class DuelUI {
     const m = this.match;
     if (!m || m.over || m.phase !== 'play') return;
     sfx.click();
-    const r = endTurn(m); // внутри — ход бота (карты + ответы на вопросы)
+    const r = duelCommand(m, { type: 'endTurn' }); // внутри — ход бота (карты + ответы на вопросы), все через duelCommand
     if (!r.ok) return;
     this.renderMatch();
     this.saveActive();
