@@ -4,15 +4,15 @@
    чами h.duel.* / j.duel.* из locales. Модуль аддитивный: ничего не ломает.
    Интеграция: каждый вопрос игрока пишется в state.stats через recordAnswer(),
    результат матча — через recordMatchResult() + gainXP/addCoins + ctx.persist(). */
-import { t } from '../i18n.js?v=66';
-import { sfx } from '../ui/audio.js?v=66';
-import { gainXP, addCoins, recordAnswer, shuffleOrder } from '../core/game.js?v=66';
+import { t } from '../i18n.js?v=67';
+import { sfx } from '../ui/audio.js?v=67';
+import { gainXP, addCoins, recordAnswer, shuffleOrder } from '../core/game.js?v=67';
 import {
   DUEL_SECTORS, DUEL_ROUNDS,
-  createMatch, playCard, answerPending, endTurn,
+  createMatch, duelCommand,
   effectivePower, sectorPower, duelProgress, recordMatchResult,
   serializeMatch, hydrateMatch, newDuelSeed
-} from '../core/duel.js?v=66';
+} from '../core/duel.js?v=67';
 
 const els = (id) => document.getElementById(id);
 
@@ -236,6 +236,7 @@ export class DuelUI {
     for (const s of DUEL_SECTORS) {
       const sec = document.createElement('div');
       sec.className = 'duel-sector';
+      sec.dataset.sector = s; // для cue-слоя (ghost уничтоженных)
       const head = document.createElement('div');
       head.className = 'duel-sector-head';
       const name = document.createElement('span');
@@ -251,10 +252,12 @@ export class DuelUI {
       sec.appendChild(head);
       const botRow = document.createElement('div');
       botRow.className = 'duel-row bot-row';
+      botRow.dataset.side = 'bot';
       for (const inst of m.sectors[s].bot) botRow.appendChild(this.cardEl(inst));
       sec.appendChild(botRow);
       const plRow = document.createElement('div');
       plRow.className = 'duel-row player-row';
+      plRow.dataset.side = 'player';
       for (const inst of m.sectors[s].player) plRow.appendChild(this.cardEl(inst));
       sec.appendChild(plRow);
       field.appendChild(sec);
@@ -267,6 +270,7 @@ export class DuelUI {
     const data = m.cardMap[inst.cardId] || {};
     const el = document.createElement('div');
     el.className = 'duel-card ' + inst.status + (inst.side === 'bot' ? ' bot-side' : '');
+    el.dataset.uid = String(inst.uid); // для cue-слоя (поиск элемента по событию из log)
     const top = document.createElement('div');
     top.className = 'dc-top';
     const em = document.createElement('span');
@@ -338,10 +342,66 @@ export class DuelUI {
   }
 
   /* сыграть карту из руки → вопрос из банка (карта встаёт «гипотезой») */
+  /* ===== P1 module 2: cue-анимации СЛОЕМ поверх перерисовки (сначала render, потом playCues; CSS keyframes, без библиотек) ===== */
+  reducedMotion() {
+    try { return typeof matchMedia === 'function' && !!matchMedia('(prefers-reduced-motion: reduce)').matches; }
+    catch (e) { return false; }
+  }
+
+  cardElByUid(uid) {
+    const f = els('duelField');
+    if (!f || !f.querySelectorAll) return null;
+    const list = Array.from(f.querySelectorAll('.duel-card') || []);
+    for (const el of list) if (el.dataset && String(el.dataset.uid) === String(uid)) return el;
+    return null;
+  }
+
+  /* проиграть ТОЛЬКО новые события команды (r.log из duelCommand) */
+  playCues(events) {
+    if (!events || !events.length) return;
+    if (this.reducedMotion()) return; // prefers-reduced-motion: деградация до мгновенной перерисовки, без ошибок
+    for (const e of events) {
+      if (e.t === 'play' || e.t === 'revive') this.cueClass(e.uid, 'cue-enter'); // въезд карты в сектор
+      else if (e.t === 'answer' && e.correct) this.cueClass(e.uid, 'cue-theory'); // вспышка бейджа ТЕОРИЯ
+      else if (e.t === 'weaken' || e.t === 'drain' || e.t === 'minus-enter') this.cueClass(e.uid, 'cue-shake'); // встряска при ослаблении
+      else if (e.t === 'destroy') this.cueDestroyed(e); // зачёркивание уничтоженной
+    }
+  }
+
+  cueClass(uid, cls) {
+    const el = this.cardElByUid(uid);
+    if (!el || !el.classList) return;
+    el.classList.remove(cls);
+    void el.offsetWidth; // рестарт CSS-анимации
+    el.classList.add(cls);
+    setTimeout(() => { try { el.classList.remove(cls); } catch (err) { /* noop */ } }, 800);
+  }
+
+  /* уничтоженная карта уже удалена из состояния — «призрак» со strike-through в её ряду */
+  cueDestroyed(e) {
+    const m = this.match;
+    const data = (m && m.cardMap && m.cardMap[e.card]) || {};
+    const f = els('duelField');
+    if (!f) return;
+    const sectors = Array.from(f.querySelectorAll('.duel-sector') || []);
+    const sec = sectors.find((s) => s.dataset && s.dataset.sector === data.sector);
+    const rows = sec ? Array.from(sec.querySelectorAll('.duel-row') || []) : [];
+    const row = rows.find((r) => r.dataset && r.dataset.side === e.side);
+    const ghost = document.createElement('div');
+    ghost.className = 'duel-card cue-destroyed' + (e.side === 'bot' ? ' bot-side' : '');
+    ghost.dataset.uid = 'ghost-' + e.uid;
+    const nm = document.createElement('div');
+    nm.className = 'dc-name';
+    nm.textContent = (data.emoji || '') + ' ' + (data.name || e.card || '');
+    ghost.appendChild(nm);
+    (row || f).appendChild(ghost);
+    setTimeout(() => { try { ghost.remove(); } catch (err) { /* noop */ } }, 950);
+  }
+
   tryPlay(i) {
     const m = this.match;
     if (!m || m.over || m.phase !== 'play') return;
-    const r = playCard(m, 'player', i);
+    const r = duelCommand(m, { type: 'play', side: 'player', handIdx: i }); // UI ходит ТОЛЬКО через duelCommand
     if (!r.ok) {
       if (r.error === 'energy' && this.ctx.toast) this.ctx.toast(t("j.duel.no-energy"));
       else if (r.error === 'sector-full' && this.ctx.toast) this.ctx.toast(t("j.duel.sector-full"));
@@ -350,6 +410,7 @@ export class DuelUI {
     }
     sfx.click();
     this.openQuestion(r.question, r.inst);
+    this.playCues(r.log); // въезд карты-гипотезы (render уже выполнен внутри openQuestion)
   }
 
   openQuestion(q, inst) {
@@ -392,7 +453,7 @@ export class DuelUI {
     const q = m.pending.question;
     const box = els('duelQAnswers');
     if (box) box.querySelectorAll('.duel-q-ans').forEach((b) => { b.disabled = true; });
-    const res = answerPending(m, origIdx);
+    const res = duelCommand(m, { type: 'answer', idx: origIdx });
     if (!res.ok) return;
     recordAnswer(this.state, res.correct); // stats {correct,total} — дуэль кормит pre/post-метрику
     this.saveActive(); // снапшот матча после ответа
@@ -416,15 +477,17 @@ export class DuelUI {
       fb.appendChild(cont);
     }
     this.renderMatch();
+    this.playCues(res.log); // вспышка ТЕОРИЯ / встряска / уничтожение по новым событиям ответа
   }
 
   endTurn() {
     const m = this.match;
     if (!m || m.over || m.phase !== 'play') return;
     sfx.click();
-    const r = endTurn(m); // внутри — ход бота (карты + ответы на вопросы)
+    const r = duelCommand(m, { type: 'endTurn' }); // внутри — ход бота (карты + ответы на вопросы), все через duelCommand
     if (!r.ok) return;
     this.renderMatch();
+    this.playCues(r.log); // ходы бота: въезд, ответы, ослабления, уничтожения
     this.saveActive();
     if (r.finished) this.finishMatch();
   }
