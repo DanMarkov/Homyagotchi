@@ -1,14 +1,14 @@
-import { initI18n, t, tr, getLang, setLang, onLangChange, applyStatic, LANG_NAMES } from '../i18n.js?v=70';
-import { load, save, wipe } from '../core/store.js?v=70';
-import { tick, petState } from '../core/pet.js?v=70';
-import { gainXP, dayCheck, owns, buy, habitDone, toggleHabit, logMood, answerEvent, moodAvg, eventsForAudience, securityRank, petAlert, useItem, isWifiEvent, itemCount, wifiBuffActive, coldBuffLeft, activeBuffs, satietyTick, applyFood, isSecurityEvent, securityEvents, recordSeenEvent, seenSecurityCount, quizPct, quizModeFor, quizItemType, quizSpotEvent, quizAnswerOk, quizBreakdown, quizTypePct, buildExportText, ROUND_HP, heartStates, roundOver, newRoundStats, introForEvent, isSpotEvent, spotAreas, spotKind, spotAnswer, resultInfo, shuffleOrder, shuffleAnswers } from '../core/game.js?v=70';
-import { pushScreen, replaceScreen, resolvePopState } from '../core/history.js?v=70';
-import { sfx } from './audio.js?v=70';
-import { renderMoodChart, ChatUI, setLastMoodEmoji } from './support.js?v=70';
-import { createSprite } from '../render/pixel-sprites.js?v=70';
-import { FrenchUI, initFrSpeech } from './french.js?v=70';
-import { beginLessonRun, advanceLessonRun, lessonKey, totalProgress, theoryMenuModel } from '../core/lessons.js?v=70';
-import { DuelUI } from '../render/duelUI.js?v=70';
+import { initI18n, t, tr, getLang, setLang, onLangChange, applyStatic, LANG_NAMES } from '../i18n.js?v=71';
+import { load, save, wipe } from '../core/store.js?v=71';
+import { tick, petState } from '../core/pet.js?v=71';
+import { gainXP, dayCheck, owns, buy, habitDone, toggleHabit, logMood, answerEvent, moodAvg, eventsForAudience, securityRank, petAlert, useItem, isWifiEvent, itemCount, wifiBuffActive, coldBuffLeft, activeBuffs, satietyTick, applyFood, isSecurityEvent, securityEvents, recordSeenEvent, seenSecurityCount, quizPct, quizModeFor, quizItemType, quizSpotEvent, quizAnswerOk, quizBreakdown, quizTypePct, buildExportText, ROUND_HP, heartStates, roundOver, newRoundStats, introForEvent, isSpotEvent, spotAreas, spotKind, spotAnswer, resultInfo, shuffleOrder, shuffleAnswers } from '../core/game.js?v=71';
+import { pushScreen, replaceScreen, resolvePopState } from '../core/history.js?v=71';
+import { sfx } from './audio.js?v=71';
+import { renderMoodChart, ChatUI, setLastMoodEmoji } from './support.js?v=71';
+import { createSprite } from '../render/pixel-sprites.js?v=71';
+import { FrenchUI, initFrSpeech } from './french.js?v=71';
+import { beginLessonRun, advanceLessonRun, lessonKey, totalProgress, theoryMenuModel } from '../core/lessons.js?v=71';
+import { DuelUI } from '../render/duelUI.js?v=71';
 
 initI18n();
 let CONTENT = tr(window.__CONTENT__, 'c.content');

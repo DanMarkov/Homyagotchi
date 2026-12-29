@@ -4,15 +4,15 @@
    чами h.duel.* / j.duel.* из locales. Модуль аддитивный: ничего не ломает.
    Интеграция: каждый вопрос игрока пишется в state.stats через recordAnswer(),
    результат матча — через recordMatchResult() + gainXP/addCoins + ctx.persist(). */
-import { t } from '../i18n.js?v=70';
-import { sfx } from '../ui/audio.js?v=70';
-import { gainXP, addCoins, recordAnswer, shuffleOrder } from '../core/game.js?v=70';
+import { t } from '../i18n.js?v=71';
+import { sfx } from '../ui/audio.js?v=71';
+import { gainXP, addCoins, recordAnswer, shuffleOrder } from '../core/game.js?v=71';
 import {
   DUEL_SECTORS, DUEL_ROUNDS,
   createMatch, duelCommand,
   effectivePower, sectorPower, duelProgress, recordMatchResult,
   serializeMatch, hydrateMatch, newDuelSeed
-} from '../core/duel.js?v=70';
+} from '../core/duel.js?v=71';
 
 const els = (id) => document.getElementById(id);
 
