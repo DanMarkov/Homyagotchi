@@ -3,8 +3,8 @@ import { test } from 'node:test';
 import assert from 'node:assert';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { freshState } from '../src/core/store.js?v=70';
-import { validateDuelContent, DUEL_ROUNDS } from '../src/core/duel.js?v=70';
+import { freshState } from '../src/core/store.js?v=71';
+import { validateDuelContent, DUEL_ROUNDS } from '../src/core/duel.js?v=71';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 
@@ -97,7 +97,7 @@ globalThis.localStorage = fakeStorage();
 globalThis.window = { document: docStub };
 globalThis.document = docStub;
 
-const { DuelUI } = await import('../src/render/duelUI.js?v=70');
+const { DuelUI } = await import('../src/render/duelUI.js?v=71');
 
 function newUI(state) {
   const toasts = [];

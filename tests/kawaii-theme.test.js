@@ -84,9 +84,12 @@ test("kawaii-concept: deep-varianty palitry i white/rose v :root (kak v makete)"
   assert.ok(html.includes('--card: var(--kawaii-white);'), '--card -> kawaii-white');
 });
 
-test("kawaii-concept: fon stranicy — polosy blush #FDEEF3/#FDE7EE; komnata — stena #DFF3FD s tochkami, pol #F2D9B8", () => {
-  assert.ok(/repeating-linear-gradient\(0deg, #FDEEF3 0 32px, #FDE7EE 32px 64px\)/.test(html), 'polosatyy fon stranicy');
-  assert.ok(!/linear-gradient\(rgba\(59,43,51,\.05\) 2px/.test(html), 'stmaya setka ubrana');
+test("kawaii: fon stranicy — spлошной tёplyy krem #FBF7EF bez polos; komnata — stena #DFF3FD s tochkami, pol #F2D9B8", () => {
+  const body = html.match(/  body \{[\s\S]*?\n  \}/)[0];
+  assert.ok(body.includes('background: #FBF7EF;'), 'fon stranicy — сплошной #FBF7EF');
+  assert.ok(!body.includes('repeating-linear-gradient'), 'net polos na fone');
+  assert.ok(!body.includes('background-image'), 'net patterna na fone');
+  assert.ok(!/repeating-linear-gradient\(0deg, #FDEEF3/.test(html), 'starye polosy #FDEEF3/#FDE7EE ubrany vsyudu');
   assert.ok(html.includes('background-color: #DFF3FD;'), 'stena komnaty #DFF3FD');
   assert.ok(/radial-gradient\(rgba\(255,255,255,\.65\) 2\.5px, transparent 3px\)/.test(html), 'tochki na stene');
   assert.ok(html.includes('background: #F2D9B8;'), 'pol komnaty #F2D9B8');

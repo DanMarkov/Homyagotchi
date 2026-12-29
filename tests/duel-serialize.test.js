@@ -7,8 +7,8 @@ import {
   DUEL_SECTORS, DUEL_MAX_PER_SECTOR,
   duelRngStep, newDuelSeed, createMatch, playCard, answerPending, endTurn,
   matchResult, serializeMatch, hydrateMatch, replayMatch
-} from '../src/core/duel.js?v=70';
-import { migrate, freshState, save, load, SAVE_VERSION } from '../src/core/store.js?v=70';
+} from '../src/core/duel.js?v=71';
+import { migrate, freshState, save, load, SAVE_VERSION } from '../src/core/store.js?v=71';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const duelJs = readFileSync(path.join(ROOT, 'content/duel.js'), 'utf8');
