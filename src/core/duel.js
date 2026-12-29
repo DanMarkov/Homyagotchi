@@ -46,9 +46,15 @@ export const ABILITY_KINDS = [
 export const BOT_RULES = ['buffAttacks', 'spamCheap', 'stealStrongest'];
 export const DIFFS = ['easy', 'medium', 'hard'];
 
-/* Энергия раунда: 2,2,3,3,4,4 (растёт с 2 до 4). */
-export function energyForRound(round) {
-  return Math.min(DUEL_MAX_ENERGY, 2 + Math.floor((round - 1) / 2));
+/* Энергия по раундам — из ДАННЫХ (difficulty.energyCurve в content/duel-cards.json), здесь не хардкодится.
+   Если в данных нет кривой — страховочный максимум (валидный контент всегда задаёт кривую, см. validateDuelContent). */
+export function energyForRound(match, round) {
+  const curve = match && match.difficulty && match.difficulty.energyCurve;
+  if (Array.isArray(curve) && curve.length) {
+    const i = Math.min(Math.max(round, 1), curve.length) - 1;
+    return curve[i];
+  }
+  return DUEL_MAX_ENERGY;
 }
 
 function shuffle(arr, rand) {
@@ -98,6 +104,8 @@ export function validateDuelContent(d, eventIds) {
     if (typeof df.botSkill !== 'number' || df.botSkill <= 0 || df.botSkill > 2) errs.push(at + ': botSkill 0..2');
     const mix = df.questionMix || {};
     if (!DIFFS.every((k) => typeof mix[k] === 'number')) errs.push(at + ': questionMix easy/medium/hard');
+    const ec = df.energyCurve;
+    if (!Array.isArray(ec) || ec.length !== DUEL_ROUNDS || ec.some((v) => !Number.isInteger(v) || v < 1 || v > DUEL_MAX_ENERGY)) errs.push(at + ': energyCurve — массив из ' + DUEL_ROUNDS + ' целых 1..' + DUEL_MAX_ENERGY + ' (кривая энергии по раундам)');
   });
   if ((d.difficulties || []).length !== 3) errs.push('difficulties должно быть 3');
   const qIds = new Set();
@@ -107,7 +115,8 @@ export function validateDuelContent(d, eventIds) {
     qIds.add(q.id);
     if (!DUEL_SECTORS.includes(q.sector)) errs.push(at + ': sector неизвестен');
     if (!DIFFS.includes(q.diff)) errs.push(at + ': diff ∈ easy|medium|hard');
-    if (!q.q || !Array.isArray(q.a) || q.a.length < 2 || q.a.length > 5) errs.push(at + ': a — 2..5 вариантов');
+    if (!Number.isInteger(q.level) || q.level < 1 || q.level > 3) errs.push(at + ': level 1..3');
+    if (!q.q || !Array.isArray(q.a) || q.a.length !== 4) errs.push(at + ': a — ровно 4 варианта ответа');
     if (!Number.isInteger(q.ok) || q.ok < 0 || q.ok >= (q.a || []).length) errs.push(at + ': ok вне вариантов');
     if (!q.tip) errs.push(at + ': нет tip');
     if (eventIds && q.source && !eventIds.has(q.source)) errs.push(at + ': source неизвестное событие ' + q.source);
@@ -150,7 +159,7 @@ export function createMatch(content, botId, difficultyId, opts = {}) {
   DUEL_SECTORS.forEach((s) => { sectors[s] = { player: [], bot: [] }; });
   const match = {
     round: 1,
-    energy: { player: energyForRound(1), bot: energyForRound(1) },
+    energy: { player: 0, bot: 0 }, // ниже — из difficulty.energyCurve
     phase: 'play', // play | question | end
     sectors,
     player: mk('player', playerDeckIds),
@@ -168,6 +177,8 @@ export function createMatch(content, botId, difficultyId, opts = {}) {
     rngState // {seed, calls} | null
   };
   attachMatchRefs(match, { content, cardMap, bot, difficulty, rng });
+  match.energy.player = energyForRound(match, 1);
+  match.energy.bot = energyForRound(match, 1);
   pushLog(match, { t: 'start', bot: bot.id, difficulty: difficulty.id });
   return match;
 }
@@ -512,8 +523,8 @@ export function endTurn(match) {
     pushLog(match, { t: 'result', winner: match.result.winner });
     return { ok: true, bot: botRes, finished: true, result: match.result };
   }
-  match.energy.player = energyForRound(match.round);
-  match.energy.bot = energyForRound(match.round);
+  match.energy.player = energyForRound(match, match.round);
+  match.energy.bot = energyForRound(match, match.round);
   drawUp(match, 'player');
   drawUp(match, 'bot');
   resolveField(match);

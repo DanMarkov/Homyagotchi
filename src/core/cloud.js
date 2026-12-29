@@ -1,5 +1,5 @@
-import { t } from '../i18n.js?v=67';
-import { SAVE_VERSION, migrate } from './store.js?v=67';
+import { t } from '../i18n.js?v=68';
+import { SAVE_VERSION, migrate } from './store.js?v=68';
 
 const KEY_URL = 'SUPABASE_URL';
 const KEY_ANON = 'SUPABASE_ANON_KEY';

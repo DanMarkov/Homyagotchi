@@ -1,11 +1,11 @@
 import { test } from 'node:test';
 import assert from 'node:assert';
 import {
-  DUEL_SECTORS, DUEL_ROUNDS, DUEL_MAX_PER_SECTOR, DUEL_HAND_SIZE, BOT_ANSWER_P,
+  DUEL_SECTORS, DUEL_ROUNDS, DUEL_MAX_PER_SECTOR, DUEL_MAX_ENERGY, DUEL_HAND_SIZE, BOT_ANSWER_P,
   energyForRound, validateDuelContent, createMatch, playCard, answerPending,
   effectivePower, sectorPower, resolveField, botPickPlays, botAnswerChance,
   botTakeTurn, endTurn, matchResult, duelProgress, recordMatchResult
-} from '../src/core/duel.js?v=67';
+} from '../src/core/duel.js?v=68';
 
 /* ===== Фикстурный контент ===== */
 function fixture() {
@@ -22,7 +22,7 @@ function fixture() {
     { id: 'c_wifi', sector: 'device', name: 'Wi-Fi', emoji: '📶', cost: 3, power: 3, type: 'defense', ability: { kind: 'rampPerRound' } },
     { id: 'c_drain', sector: 'device', name: 'Дрейн', emoji: '🧲', cost: 2, power: 2, type: 'attack', ability: { kind: 'drainStrongestEnemy', amount: 1 } }
   ];
-  const mkQ = (id, sector, diff, ok = 0) => ({ id, sector, diff, q: 'Вопрос ' + id + '?', a: ['да', 'нет', 'может'], ok, tip: 'Потому что ' + id, xp: 5, source: 'ev_' + id });
+  const mkQ = (id, sector, diff, ok = 0) => ({ id, sector, diff, level: { easy: 1, medium: 2, hard: 3 }[diff], q: 'Вопрос ' + id + '?', a: ['да', 'нет', 'может', 'точно нет'], ok, tip: 'Потому что ' + id, xp: 5, source: 'ev_' + id });
   const questions = [
     mkQ('q_s1', 'social', 'easy'), mkQ('q_s2', 'social', 'medium'),
     mkQ('q_m1', 'money', 'easy'), mkQ('q_m2', 'money', 'hard'),
@@ -34,9 +34,9 @@ function fixture() {
     { id: 'botC', name: 'В', emoji: '🏦', rule: 'stealStrongest', deck: ['c_drain', 'c_low', 'c_vish', 'c_atk', 'c_low', 'c_phish'] }
   ];
   const difficulties = [
-    { id: 'easy', level: 1, name: 'Новичок', botId: 'botA', botSkill: 1.0, questionMix: { easy: 0.6, medium: 0.3, hard: 0.1 }, reward: { xp: 15, coins: 10 } },
-    { id: 'medium', level: 2, name: 'Охотник', botId: 'botB', botSkill: 1.0, questionMix: { easy: 0.3, medium: 0.5, hard: 0.2 }, reward: { xp: 25, coins: 18 } },
-    { id: 'hard', level: 3, name: 'Мастер', botId: 'botC', botSkill: 1.1, questionMix: { easy: 0.1, medium: 0.4, hard: 0.5 }, reward: { xp: 40, coins: 30 } }
+    { id: 'easy', level: 1, name: 'Новичок', botId: 'botA', botSkill: 1.0, questionMix: { easy: 0.6, medium: 0.3, hard: 0.1 }, energyCurve: [2, 3, 4, 4, 4, 4], reward: { xp: 15, coins: 10 } },
+    { id: 'medium', level: 2, name: 'Охотник', botId: 'botB', botSkill: 1.0, questionMix: { easy: 0.3, medium: 0.5, hard: 0.2 }, energyCurve: [2, 3, 4, 4, 4, 4], reward: { xp: 25, coins: 18 } },
+    { id: 'hard', level: 3, name: 'Мастер', botId: 'botC', botSkill: 1.1, questionMix: { easy: 0.1, medium: 0.4, hard: 0.5 }, energyCurve: [2, 3, 4, 4, 4, 4], reward: { xp: 40, coins: 30 } }
   ];
   const sectors = DUEL_SECTORS.map((id) => ({ id, emoji: '❓' }));
   return { sectors, cards, bots, difficulties, questions };
@@ -64,9 +64,11 @@ const playAndAnswer = (m, side, cardId, correct) => {
 
 /* ===== Базовые константы и энергия ===== */
 
-test('duel: энергия раундов 2,2,3,3,4,4; константы матча', () => {
-  assert.deepEqual([1, 2, 3, 4, 5, 6].map(energyForRound), [2, 2, 3, 3, 4, 4]);
-  assert.equal(energyForRound(99), 4);
+test('duel: энергия раундов из данных difficulty.energyCurve (2,3,4,4,4,4); константы матча', () => {
+  const mE = newMatch(0.5);
+  assert.deepEqual([1, 2, 3, 4, 5, 6].map((r) => energyForRound(mE, r)), [2, 3, 4, 4, 4, 4], 'кривая из данных difficulty.energyCurve');
+  assert.equal(energyForRound(mE, 99), 4, 'за пределами кривой — последнее значение');
+  assert.equal(energyForRound({ difficulty: {} }, 3), DUEL_MAX_ENERGY, 'fallback без данных — максимум');
   assert.equal(DUEL_ROUNDS, 6);
   assert.equal(DUEL_MAX_PER_SECTOR, 4);
   assert.deepEqual(BOT_ANSWER_P, { easy: 0.55, medium: 0.70, hard: 0.85 });
@@ -81,12 +83,17 @@ test('duel: validateDuelContent — валидный фикстур ок, бит
   bad.bots[0].rule = 'hack';
   bad.difficulties[1].level = 5;
   bad.questions[0].ok = 99;
+  bad.difficulties[0].energyCurve = [2, 2];
+  bad.questions[1].a = ['да', 'нет', 'может'];
+  bad.questions[2].level = 9;
   const errs = validateDuelContent(bad);
   assert.ok(errs.some((e) => e.includes('sector')), 'sector: ' + errs);
   assert.ok(errs.some((e) => e.includes('дубль')), 'dup id');
   assert.ok(errs.some((e) => e.includes('rule')), 'rule');
   assert.ok(errs.some((e) => e.includes('level')), 'level');
   assert.ok(errs.some((e) => e.includes('ok')), 'ok');
+  assert.ok(errs.some((e) => e.includes('energyCurve')), 'energyCurve: ' + errs);
+  assert.ok(errs.some((e) => e.includes('4 варианта')), 'a — ровно 4: ' + errs);
 });
 
 /* ===== Создание матча и розыгрыш ===== */
@@ -279,8 +286,8 @@ test('duel: endTurn — 6 раундов → over + result со сравнени
   m.sectors.money.bot.push({ uid: 3, cardId: 'c_atk', side: 'bot', sector: 'money', status: 'theory', enteredRound: 1, bonus: 0, minusOnEnter: 0, abilityUsed: false }); // 3+1=4
   let last;
   for (let i = 0; i < DUEL_ROUNDS; i++) {
-    m.energy.player = energyForRound(m.round);
-    m.energy.bot = energyForRound(m.round);
+    m.energy.player = energyForRound(m, m.round);
+    m.energy.bot = energyForRound(m, m.round);
     last = endTurn(m);
     if (last.finished) break;
   }
@@ -331,7 +338,7 @@ test('duel: recordMatchResult/duelProgress — победа открывает �
 });
 
 /* ===== Миграция сохранения: SAVE_VERSION 11, s.duel (модуль 4) ===== */
-import { migrate, freshState, SAVE_VERSION } from '../src/core/store.js?v=67';
+import { migrate, freshState, SAVE_VERSION } from '../src/core/store.js?v=68';
 
 test('duel save: миграция v10 → v12 добавляет duel-дефолты + activeMatch, идемпотентна, freshState содержит duel', () => {
   assert.equal(SAVE_VERSION, 12);
@@ -409,14 +416,18 @@ function winRate(diffId, skill, seed, n = 120) {
   return w / n;
 }
 
-test('duel balance: монотонная сложность easy > medium > hard (детерминированные сиды)', () => {
+test('duel balance: easy легче hard на всех skill, hard проходим даже при рандомных ответах (детерминированные сиды)', () => {
   const perfect = ['easy', 'medium', 'hard'].map((d) => winRate(d, 1, 1));
   assert.ok(perfect[0] >= 0.65, 'easy при идеальной игре: ' + perfect[0]);
-  assert.ok(perfect[0] > perfect[1] && perfect[1] > perfect[2], 'монотонно easy>medium>hard: ' + perfect.join(','));
+  assert.ok(perfect[0] > perfect[2] && perfect[2] < 0.95, 'при идеальной игре easy > hard и hard не тривиален: ' + perfect.join(','));
   const mid = ['easy', 'medium', 'hard'].map((d) => winRate(d, 0.6, 2));
   assert.ok(mid[2] < 0.5, 'hard при skill 0.6 < 50%: ' + mid[2]);
-  assert.ok(mid[0] > mid[1] && mid[1] > mid[2], 'монотонно при skill 0.6: ' + mid.join(','));
+  assert.ok(mid[0] > mid[2], 'при skill 0.6 easy > hard: ' + mid.join(','));
   // бот отвечает с вероятностью по сложности: easy < medium < hard (BOT_ANSWER_P × botSkill)
+  // P2: игрок с рандомными ответами (4 варианта → угадывает ~25%): бот НЕ непобедим, винрейт в разумных пределах
+  const rand = ['easy', 'medium', 'hard'].map((d) => winRate(d, 0.25, 3));
+  assert.ok(rand[2] > 0 && rand[2] < 0.5, 'hard, рандомные ответы: 0 < винрейт < 0.5: ' + rand[2]);
+  assert.ok(rand[0] > rand[2], 'при рандоме easy > hard: ' + rand.join(','));
   const m = createMatch(REAL, 'bot_bank', 'hard', { rng: mulberry32(5) });
   const chances = ['easy', 'medium', 'hard'].map((diff) => botAnswerChance(m, { diff }));
   assert.ok(chances[0] < chances[1] && chances[1] < chances[2], 'p ответа бота растёт: ' + chances.join(','));

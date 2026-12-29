@@ -421,7 +421,15 @@
       "reward": {
         "xp": 15,
         "coins": 10
-      }
+      },
+      "energyCurve": [
+        2,
+        3,
+        4,
+        4,
+        4,
+        4
+      ]
     },
     {
       "id": "medium",
@@ -437,7 +445,15 @@
       "reward": {
         "xp": 25,
         "coins": 18
-      }
+      },
+      "energyCurve": [
+        2,
+        3,
+        4,
+        4,
+        4,
+        4
+      ]
     },
     {
       "id": "hard",
@@ -453,81 +469,107 @@
       "reward": {
         "xp": 40,
         "coins": 30
-      }
+      },
+      "energyCurve": [
+        2,
+        3,
+        4,
+        4,
+        4,
+        4
+      ]
     }
   ],
   "eventMap": {
     "ev_sms_package": {
       "sector": "money",
-      "diff": "medium"
+      "level": 2,
+      "extra": "Перезвонить по номеру из SMS"
     },
     "ev_mama_new_number": {
       "sector": "social",
-      "diff": "medium"
+      "level": 2,
+      "extra": "Отправить код подтверждения на новый номер"
     },
     "ev_free_course_card": {
       "sector": "money",
-      "diff": "easy"
+      "level": 1,
+      "extra": "Скопировать ссылку и отправить другу"
     },
     "ev_sms_code_friend": {
       "sector": "money",
-      "diff": "hard"
+      "level": 3,
+      "extra": "Набрать код в приложении банка"
     },
     "ev_public_wifi": {
       "sector": "device",
-      "diff": "easy"
+      "level": 1,
+      "extra": "Подключиться, но не открывать почту"
     },
     "ev_procrastination": {
       "sector": "device",
-      "diff": "easy"
+      "level": 1,
+      "extra": "Сделать всё за час перед дедлайном"
     },
     "ev_late_sleep": {
       "sector": "device",
-      "diff": "easy"
+      "level": 1,
+      "extra": "Выпить двойной кофе и лечь в 4 утра"
     },
     "ev_harsh_feedback": {
       "sector": "social",
-      "diff": "medium"
+      "level": 2,
+      "extra": "Написать гневный ответ капслоком"
     },
     "ev_catastrophizing": {
       "sector": "social",
-      "diff": "hard"
+      "level": 3,
+      "extra": "Согласиться, что всё потеряно"
     },
     "ev_exam_anxiety": {
       "sector": "device",
-      "diff": "medium"
+      "level": 2,
+      "extra": "Не готовиться совсем — авось пронесёт"
     },
     "ev_sad_days": {
       "sector": "social",
-      "diff": "easy"
+      "level": 1,
+      "extra": "Есть сладкое до ночи"
     },
     "ev_friend_hacked": {
       "sector": "social",
-      "diff": "medium"
+      "level": 2,
+      "extra": "Перевести 500 ₽, лишь бы помог"
     },
     "ev_fake_profile": {
       "sector": "social",
-      "diff": "easy"
+      "level": 1,
+      "extra": "Написать «где?» и обидеться"
     },
     "ev_new_number_msg": {
       "sector": "social",
-      "diff": "medium"
+      "level": 2,
+      "extra": "Стереть сообщение, не читая"
     },
     "ev_bank_sms_code": {
       "sector": "money",
-      "diff": "hard"
+      "level": 3,
+      "extra": "Позвонить по номеру из SMS и спросить"
     },
     "ev_remote_access": {
       "sector": "device",
-      "diff": "hard"
+      "level": 3,
+      "extra": "Разрешить один раз — а там видно будет"
     },
     "ev_game_password": {
       "sector": "device",
-      "diff": "medium"
+      "level": 2,
+      "extra": "Записать пароль на стикер на мониторе"
     },
     "ev_geolocation": {
       "sector": "social",
-      "diff": "medium"
+      "level": 2,
+      "extra": "Включить геолокацию на часок"
     }
   }
 }
