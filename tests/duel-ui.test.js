@@ -3,8 +3,8 @@ import { test } from 'node:test';
 import assert from 'node:assert';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { freshState } from '../src/core/store.js?v=66';
-import { validateDuelContent, DUEL_ROUNDS } from '../src/core/duel.js?v=66';
+import { freshState } from '../src/core/store.js?v=67';
+import { validateDuelContent, DUEL_ROUNDS } from '../src/core/duel.js?v=67';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 
@@ -97,7 +97,7 @@ globalThis.localStorage = fakeStorage();
 globalThis.window = { document: docStub };
 globalThis.document = docStub;
 
-const { DuelUI } = await import('../src/render/duelUI.js?v=66');
+const { DuelUI } = await import('../src/render/duelUI.js?v=67');
 
 function newUI(state) {
   const toasts = [];
@@ -361,4 +361,69 @@ test('duelUI: mid-game save + resume — activeMatch в state.duel, кнопка
   assert.equal(ui2.match, null);
   assert.equal(state.duel.activeMatch, null, '«Назад» снимает матч из save');
   assert.ok(!byId['duelBrowse']._classes.has('hidden'), 'назад на browse');
+});
+
+/* ===== P1 module 2: cue-анимации по новым событиям команды ===== */
+test('duelUI: cues — въезд карты (play), вспышка ТЕОРИЯ (answer correct), shake (weaken), ghost (destroy), reduced-motion, CSS', () => {
+  const html = readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  for (const k of ['@keyframes duelCueEnter', '@keyframes duelCueTheoryFlash', '@keyframes duelCueShake', '.duel-card.cue-destroyed', 'prefers-reduced-motion: reduce']) {
+    assert.ok(html.includes(k), 'CSS: ' + k);
+  }
+  const state = freshState();
+  const { ui } = newUI(state);
+  ui.render();
+  ui.startMatch('easy');
+  const m = ui.match;
+  const i = affordableIdx(m);
+  handButtons()[i].click(); // tryPlay → duelCommand play → openQuestion(render) → playCues(r.log)
+  const playEv = m.log.filter((e) => e.t === 'play' && e.side === 'player').pop();
+  assert.ok(playEv, 'в log есть событие play игрока');
+  const card = ui.cardElByUid(playEv.uid);
+  assert.ok(card, 'карта на поле найдена по dataset.uid');
+  assert.ok(card._classes.has('cue-enter'), 'въезд карты: cue-enter');
+  // верный ответ → cue-theory на той же карте (проверяем сразу после клика, до «Дальше»)
+  const q = m.pending.question;
+  const disp = ui.lastOrder.indexOf(q.ok);
+  byId['duelQAnswers'].querySelectorAll('.duel-q-ans')[disp].click();
+  const card2 = ui.cardElByUid(playEv.uid);
+  assert.ok(card2 && card2._classes.has('cue-theory'), 'верный ответ → вспышка ТЕОРИЯ (cue-theory)');
+  // синтетические события: ослабление → shake, уничтожение → ghost со strike-through
+  ui.playCues([{ t: 'weaken', uid: playEv.uid, amount: 2 }]);
+  assert.ok(ui.cardElByUid(playEv.uid)._classes.has('cue-shake'), 'weaken → cue-shake (встряска)');
+  const ghostsBefore = byId['duelField'].querySelectorAll('.cue-destroyed').length;
+  const someCardId = m.player.hand[0];
+  ui.playCues([{ t: 'destroy', uid: 424242, card: someCardId, side: 'bot' }]);
+  const ghosts = byId['duelField'].querySelectorAll('.cue-destroyed');
+  assert.equal(ghosts.length, ghostsBefore + 1, 'destroy → ghost-элемент (зачёркивание)');
+  const ghost = ghosts[ghosts.length - 1];
+  assert.equal(ghost.dataset.uid, 'ghost-424242');
+  assert.ok(ghost.textContent.includes(m.cardMap[someCardId].name), 'ghost показывает имя уничтоженной карты');
+  // неверный ответ не даёт cue-theory
+  const m2state = freshState();
+  const ui3 = newUI(m2state).ui;
+  ui3.render();
+  ui3.startMatch('easy');
+  const m3 = ui3.match;
+  const j = affordableIdx(m3);
+  byId['duelHand'].querySelectorAll('.duel-hand-card')[j].click();
+  const q3 = m3.pending.question;
+  const wrongDisp = ui3.lastOrder.indexOf((q3.ok + 1) % q3.a.length);
+  byId['duelQAnswers'].querySelectorAll('.duel-q-ans')[wrongDisp].click();
+  const playEv3 = m3.log.filter((e) => e.t === 'play' && e.side === 'player').pop();
+  const card3 = ui3.cardElByUid(playEv3.uid);
+  assert.ok(card3 && !card3._classes.has('cue-theory'), 'неверный ответ — без вспышки ТЕОРИЯ');
+  // prefers-reduced-motion: классы не добавляются, ошибок нет
+  globalThis.matchMedia = () => ({ matches: true });
+  assert.equal(ui3.reducedMotion(), true);
+  const el3 = ui3.cardElByUid(playEv3.uid);
+  el3.classList.remove('cue-enter');
+  const ghostsBeforeRM = byId['duelField'].querySelectorAll('.cue-destroyed').length;
+  ui3.playCues([{ t: 'play', uid: playEv3.uid }, { t: 'destroy', uid: 777, card: someCardId, side: 'player' }]);
+  assert.ok(!ui3.cardElByUid(playEv3.uid)._classes.has('cue-enter'), 'reduced-motion: cue-enter не ставится');
+  assert.equal(byId['duelField'].querySelectorAll('.cue-destroyed').length, ghostsBeforeRM, 'reduced-motion: ghost не создаётся');
+  delete globalThis.matchMedia;
+  assert.equal(ui3.reducedMotion(), false, 'без matchMedia — обычный режим, без ошибок');
+  // хуки: playCues вызывается из tryPlay/answer/endTurn
+  const uiSrc = readFileSync(path.join(ROOT, 'src/render/duelUI.js'), 'utf8');
+  assert.ok((uiSrc.match(/this\.playCues\(/g) || []).length >= 3, 'playCues вызван из всех трёх обработчиков команд');
 });

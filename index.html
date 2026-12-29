@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>🐹 Хомягочи</title>
 <link href="https://fonts.googleapis.com/css2?family=Comfortaa:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="src/render/sprites.css?v=66">
+<link rel="stylesheet" href="src/render/sprites.css?v=67">
 <style>
   :root {
     --bg: #cfe9f9;
@@ -1637,6 +1637,18 @@
   .duel-card.theory .dc-badge { background: var(--green); color: #fff; }
   .duel-card.theory { border-color: var(--green-dark); box-shadow: 2px 2px 0 var(--green-dark); }
   .duel-card.bot-side { background: var(--red-soft); }
+  /* ===== P1 cues: анимационный слой поверх перерисовки состояния (CSS keyframes, без библиотек) ===== */
+  @keyframes duelCueEnter { from { transform: translateY(-16px) scale(.5); opacity: 0; } to { transform: none; opacity: 1; } }
+  @keyframes duelCueTheoryFlash { 0% { box-shadow: 0 0 0 0 rgba(255,215,0,.95); filter: brightness(1.4); } 100% { box-shadow: 0 0 0 14px rgba(255,215,0,0); filter: none; } }
+  @keyframes duelCueShake { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-5px); } 75% { transform: translateX(5px); } }
+  @keyframes duelCueGhostFade { from { opacity: .8; } to { opacity: 0; } }
+  .duel-card.cue-enter { animation: duelCueEnter .3s steps(4); }
+  .duel-card.cue-theory { animation: duelCueTheoryFlash .7s ease-out; }
+  .duel-card.cue-shake { animation: duelCueShake .3s steps(2); }
+  .duel-card.cue-destroyed { text-decoration: line-through; opacity: .55; animation: duelCueGhostFade .9s ease-out forwards; }
+  @media (prefers-reduced-motion: reduce) {
+    .duel-card.cue-enter, .duel-card.cue-theory, .duel-card.cue-shake, .duel-card.cue-destroyed { animation: none; }
+  }
   .duel-card .dc-name { font-weight: 700; overflow-wrap: break-word; }
   .duel-card .dc-pow { font-weight: 800; white-space: nowrap; margin-left: auto; }
   .duel-hand-wrap { margin-bottom: 12px; }
@@ -2149,16 +2161,16 @@
     </div>
   </div>
 
-  <script src="content/config.js?v=66"></script>
-  <script src="content/content.js?v=66"></script>
-  <script src="content/lessons.js?v=66"></script>
-  <script src="content/shop.js?v=66"></script>
-  <script src="content/fr/words.js?v=66"></script>
-  <script src="content/fr/units.js?v=66"></script>
-  <script src="content/fr/articles.js?v=66"></script>
-  <script src="content/fr/delf.js?v=66"></script>
-  <script src="content/duel.js?v=66"></script>
-  <script src="vendor/gsap.min.js?v=66"></script>
-  <script type="module" src="src/ui/app.js?v=66"></script>
+  <script src="content/config.js?v=67"></script>
+  <script src="content/content.js?v=67"></script>
+  <script src="content/lessons.js?v=67"></script>
+  <script src="content/shop.js?v=67"></script>
+  <script src="content/fr/words.js?v=67"></script>
+  <script src="content/fr/units.js?v=67"></script>
+  <script src="content/fr/articles.js?v=67"></script>
+  <script src="content/fr/delf.js?v=67"></script>
+  <script src="content/duel.js?v=67"></script>
+  <script src="vendor/gsap.min.js?v=67"></script>
+  <script type="module" src="src/ui/app.js?v=67"></script>
 </body>
 </html>

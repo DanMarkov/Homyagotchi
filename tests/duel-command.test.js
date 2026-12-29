@@ -5,7 +5,7 @@ import path from 'node:path';
 import {
   DUEL_MAX_PER_SECTOR,
   createMatch, playCard, answerPending, endTurn, duelCommand, replayMatch, serializeMatch
-} from '../src/core/duel.js?v=66';
+} from '../src/core/duel.js?v=67';
 
 const ROOT = path.resolve(path.dirname(new URL(import.meta.url).pathname), '..');
 const duelJs = readFileSync(path.join(ROOT, 'content/duel.js'), 'utf8');
