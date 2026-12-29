@@ -17,8 +17,10 @@ jobs:
           for f in $(find src tests tools locales worker/src supabase/functions -name '*.js'); do node --check "$f"; done
       - name: Unit tests
         run: node --test tests/*.test.js
+      - name: Build duel content (sync check)
+        run: node tools/build-duel.mjs && git diff --exit-code -- content/duel.js
       - name: Validate content JSON
-        run: node -e "JSON.parse(require('fs').readFileSync('content/content.json','utf8')); const w={}; new Function('window', require('fs').readFileSync('content/lessons.js','utf8'))(w); if(!w.__LESSONS__ || !Array.isArray(w.__LESSONS__.courses) || !w.__LESSONS__.courses.length) throw new Error('lessons.js broken'); console.log('content OK')"
+        run: node -e "JSON.parse(require('fs').readFileSync('content/content.json','utf8')); JSON.parse(require('fs').readFileSync('content/duel-cards.json','utf8')); const w={}; new Function('window', require('fs').readFileSync('content/lessons.js','utf8'))(w); if(!w.__LESSONS__ || !Array.isArray(w.__LESSONS__.courses) || !w.__LESSONS__.courses.length) throw new Error('lessons.js broken'); const d={}; new Function('window', require('fs').readFileSync('content/duel.js','utf8'))(d); if(!d.__DUEL__ || !Array.isArray(d.__DUEL__.cards) || d.__DUEL__.cards.length < 10 || !Array.isArray(d.__DUEL__.questions) || !d.__DUEL__.questions.length) throw new Error('duel.js broken'); console.log('content OK')"
       - name: Validate locales (ru/en/fr парность ключей и плейсхолдеров, data-i18n, t()-ключи)
         run: |
           node -e "for (const l of ['ru','en','fr']) { JSON.parse(require('fs').readFileSync('locales/'+l+'.json','utf8')); } console.log('locales JSON OK')"

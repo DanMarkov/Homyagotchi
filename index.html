@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>🐹 Хомягочи</title>
 <link href="https://fonts.googleapis.com/css2?family=Comfortaa:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="src/render/sprites.css?v=61">
+<link rel="stylesheet" href="src/render/sprites.css?v=64">
 <style>
   :root {
     --bg: #cfe9f9;
@@ -1600,6 +1600,83 @@
   .game-tool .gt-icon canvas, .brand .logo canvas, .stat-chip canvas, .game-hearts canvas, .t-icon canvas,
   #statsTitleIcon canvas, #supportTitleIcon canvas { image-rendering: pixelated; }
 
+  /* ===== КИБЕРДУЭЛЬ ===== */
+  .duel-stats-line { font-weight: 700; color: var(--ink-soft); margin-bottom: 12px; font-size: .95rem; }
+  .duel-diff-card { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; background: #fff; border: 3px solid var(--ink); border-radius: 14px; box-shadow: 4px 4px 0 rgba(26,58,92,.18); padding: 12px 14px; margin-bottom: 14px; cursor: pointer; font-family: inherit; }
+  .duel-diff-card:hover { transform: translate(-1px,-1px); box-shadow: 5px 5px 0 rgba(26,58,92,.18); }
+  .duel-diff-card.locked { opacity: .55; cursor: not-allowed; }
+  .duel-diff-card.locked:hover { transform: none; box-shadow: 4px 4px 0 rgba(26,58,92,.18); }
+  .duel-diff-card .dd-icon { font-size: 1.7rem; flex: 0 0 auto; }
+  .duel-diff-card .dd-body { flex: 1; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+  .duel-diff-card .dd-title { font-family: 'Press Start 2P', monospace; font-size: .62rem; color: var(--ink); overflow-wrap: break-word; }
+  .duel-diff-card .dd-desc { font-size: .85rem; color: var(--ink-soft); overflow-wrap: break-word; }
+  .duel-diff-card .dd-state { font-size: .78rem; font-weight: 800; color: var(--green-dark); flex: 0 0 auto; }
+  .duel-diff-card.locked .dd-state { color: var(--red-dark); }
+  .duel-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
+  .duel-vs { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; }
+  .duel-pet { display: inline-flex; line-height: 1; }
+  .duel-pet canvas { image-rendering: pixelated; }
+  .duel-vs-text { font-family: 'Press Start 2P', monospace; font-size: .58rem; color: var(--ink); overflow-wrap: break-word; }
+  .duel-bot-emoji { font-size: 1.8rem; }
+  .duel-hud { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .duel-hud .hud-item { font-weight: 800; color: var(--ink); background: #fff; border: 3px solid var(--ink); border-radius: 10px; padding: 6px 10px; font-size: .9rem; }
+  .duel-status { font-weight: 700; color: var(--ink-soft); font-size: .9rem; margin-bottom: 8px; }
+  .duel-field { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 12px; }
+  .duel-sector { background: #fff; border: 3px solid var(--ink); border-radius: 14px; padding: 8px; box-shadow: 4px 4px 0 rgba(26,58,92,.18); display: flex; flex-direction: column; gap: 8px; }
+  .duel-sector-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-weight: 800; font-size: .82rem; color: var(--ink); }
+  .duel-sector-head .duel-sector-sum { font-size: .72rem; color: var(--ink-soft); white-space: nowrap; }
+  .duel-row { display: flex; flex-wrap: wrap; gap: 6px; min-height: 30px; }
+  .duel-row.bot-row { border-bottom: 2px dashed rgba(26,58,92,.25); padding-bottom: 6px; }
+  .duel-card { background: var(--blue-soft); border: 2px solid var(--ink); border-radius: 10px; padding: 5px 7px; font-size: .72rem; line-height: 1.25; }
+  .duel-card .dc-top { display: flex; align-items: center; gap: 4px; font-weight: 800; }
+  .duel-card .dc-emoji { font-size: .95rem; }
+  .duel-card .dc-badge { font-size: .5rem; font-family: 'Press Start 2P', monospace; padding: 2px 4px; border-radius: 6px; }
+  .duel-card.hypothesis .dc-badge { background: var(--yellow); color: var(--ink); }
+  .duel-card.theory .dc-badge { background: var(--green); color: #fff; }
+  .duel-card.theory { border-color: var(--green-dark); box-shadow: 2px 2px 0 var(--green-dark); }
+  .duel-card.bot-side { background: var(--red-soft); }
+  .duel-card .dc-name { font-weight: 700; overflow-wrap: break-word; }
+  .duel-card .dc-pow { font-weight: 800; white-space: nowrap; margin-left: auto; }
+  .duel-hand-wrap { margin-bottom: 12px; }
+  .duel-hand-title { font-family: 'Press Start 2P', monospace; font-size: .58rem; color: var(--ink); margin-bottom: 8px; }
+  .duel-hand { display: flex; gap: 8px; flex-wrap: wrap; }
+  .duel-hand-card { display: flex; flex-direction: column; gap: 3px; width: 118px; text-align: left; background: #fff; border: 3px solid var(--ink); border-radius: 12px; box-shadow: 3px 3px 0 rgba(26,58,92,.18); padding: 8px; cursor: pointer; font-family: inherit; }
+  .duel-hand-card:hover { transform: translate(-1px,-1px); box-shadow: 4px 4px 0 rgba(26,58,92,.18); }
+  .duel-hand-card:disabled { opacity: .45; cursor: not-allowed; }
+  .duel-hand-card .hc-top { display: flex; align-items: center; justify-content: space-between; font-size: .95rem; }
+  .duel-hand-card .hc-cost { font-size: .68rem; font-weight: 800; background: var(--yellow); border-radius: 6px; padding: 1px 5px; }
+  .duel-hand-card .hc-name { font-weight: 800; font-size: .74rem; overflow-wrap: break-word; }
+  .duel-hand-card .hc-meta { font-size: .66rem; color: var(--ink-soft); font-weight: 700; }
+  .duel-hand-card .hc-ab { font-size: .62rem; color: var(--purple-dark); font-weight: 600; overflow-wrap: break-word; }
+  .duel-hand-empty { color: var(--ink-soft); font-weight: 600; font-size: .9rem; }
+  .duel-log-wrap { background: #fff; border: 3px solid var(--ink); border-radius: 14px; padding: 10px 12px; box-shadow: 4px 4px 0 rgba(26,58,92,.18); }
+  .duel-log-title { font-family: 'Press Start 2P', monospace; font-size: .55rem; color: var(--ink); margin-bottom: 8px; }
+  .duel-log { max-height: 180px; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; font-size: .8rem; }
+  .duel-log .dl-line { border-bottom: 1px dashed rgba(26,58,92,.15); padding-bottom: 3px; overflow-wrap: break-word; }
+  .duel-log .dl-round { font-weight: 800; color: var(--ink); }
+  .duel-mode-btn { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; margin-bottom: 10px; text-align: left; }
+  .duel-mode-btn .duel-mode-desc { font-size: .8rem; font-weight: 500; opacity: .9; }
+  .duel-q-card { font-weight: 800; color: var(--purple-dark); margin-bottom: 8px; overflow-wrap: break-word; }
+  .duel-q-feedback { margin-top: 12px; font-size: .9rem; }
+  .duel-q-feedback .dq-verdict { font-weight: 800; margin-bottom: 6px; }
+  .duel-q-feedback .dq-tip { background: var(--blue-soft); border-radius: 10px; padding: 8px 10px; color: var(--ink); }
+  .duel-q-feedback .btn { margin-top: 10px; }
+  .duel-result-pop { text-align: center; }
+  .duel-result-pet { display: flex; justify-content: center; margin-bottom: 8px; }
+  .duel-result-pet canvas { image-rendering: pixelated; }
+  .duel-result-pet.happy canvas { animation: petJump .45s steps(3) 1; }
+  .duel-result-pet.sad canvas { animation: sadBob 1.2s steps(2) infinite; filter: grayscale(.55) brightness(.93); }
+  .duel-result-pop h3 { margin-bottom: 8px; overflow-wrap: break-word; }
+  .duel-reward-line { font-weight: 800; color: var(--green-dark); margin-bottom: 12px; }
+  @media (max-width: 720px) {
+    .duel-field { grid-template-columns: 1fr; }
+    .duel-head { gap: 8px; }
+    .duel-hud .btn { flex: 1; min-width: 0; }
+    .duel-hand-card { width: calc(50% - 4px); flex: 1; }
+    .duel-vs-text { font-size: .5rem; }
+    .duel-log { max-height: 140px; font-size: .75rem; }
+  }
+
 </style>
 </head>
 <body>
@@ -1650,7 +1727,7 @@
         <div class="room-rug" id="roomRug"></div>
 
         <div class="room-actions-top">
-          <button class="room-action-btn play" data-goto="game">
+          <button class="room-action-btn play" id="btnPlay">
             <span class="ra-icon" id="roomPlayIcon"></span><span data-i18n="h.igrat" class="ra-text">ИГРАТЬ</span>
           </button>
           <button data-i18n-title="h.hori" class="room-action-btn hori" data-goto="home" title="">
@@ -1838,6 +1915,46 @@
       </div>
     </div>
 
+    <!-- ===== КИБЕРДУЭЛЬ ===== -->
+    <div class="screen" id="screen-duel">
+      <div class="screen-title">
+        <span class="t-icon" style="background:var(--red-soft)">⚔️</span>
+        <span data-i18n="h.duel.title">КИБЕРДУЭЛЬ</span>
+      </div>
+      <p data-i18n="h.duel.desc" style="color:var(--ink-soft);font-size:1.05rem;margin-bottom:14px;font-weight:500">Дуэль с ботом-мошенником: отвечай верно — и карта из гипотезы станет теорией (+1 сила, способность).</p>
+
+      <div id="duelBrowse">
+        <div class="duel-stats-line" id="duelStatsLine"></div>
+        <div class="duel-diff-list" id="duelDiffList"></div>
+      </div>
+
+      <div id="duelMatch" class="hidden">
+        <div class="duel-head">
+          <button class="btn btn-ghost" id="btnDuelBack" data-i18n="j.duel.back">‹ Назад</button>
+          <div class="duel-vs">
+            <span class="duel-pet" id="duelPlayerPet"></span>
+            <span class="duel-vs-text" id="duelVsText"></span>
+            <span class="duel-bot-emoji" id="duelBotEmoji"></span>
+          </div>
+          <div class="duel-hud">
+            <span class="hud-item" id="duelRound"></span>
+            <span class="hud-item" id="duelEnergy"></span>
+            <button class="btn btn-green" id="btnDuelEndTurn" data-i18n="j.duel.end-turn">Завершить ход →</button>
+          </div>
+        </div>
+        <div class="duel-status" id="duelStatus"></div>
+        <div class="duel-field" id="duelField"></div>
+        <div class="duel-hand-wrap">
+          <div class="duel-hand-title" data-i18n="j.duel.hand">РУКА</div>
+          <div class="duel-hand" id="duelHand"></div>
+        </div>
+        <div class="duel-log-wrap">
+          <div class="duel-log-title" data-i18n="j.duel.log-title">ЖУРНАЛ ДУЭЛИ</div>
+          <div class="duel-log" id="duelLog"></div>
+        </div>
+      </div>
+    </div>
+
     <!-- ===== SHOP ===== -->
     <div class="screen" id="screen-shop">
       <div data-i18n="h.magazin-homyaka" class="screen-title">
@@ -1985,15 +2102,57 @@
     </div>
   </div>
 
-  <script src="content/config.js?v=61"></script>
-  <script src="content/content.js?v=61"></script>
-  <script src="content/lessons.js?v=61"></script>
-  <script src="content/shop.js?v=61"></script>
-  <script src="content/fr/words.js?v=61"></script>
-  <script src="content/fr/units.js?v=61"></script>
-  <script src="content/fr/articles.js?v=61"></script>
-  <script src="content/fr/delf.js?v=61"></script>
-  <script src="vendor/gsap.min.js?v=61"></script>
-  <script type="module" src="src/ui/app.js?v=61"></script>
+  <!-- ===== ВЫБОР РЕЖИМА ИГРЫ (кнопка «Играть» на главном экране) ===== -->
+  <div class="modal-bg hidden" id="playModePop">
+    <div class="modal duel-mode-pop">
+      <h3 data-i18n="h.duel.choose-mode">Выбери режим</h3>
+      <button class="btn btn-green btn-block duel-mode-btn" id="btnModeNormal">
+        <b data-i18n="h.duel.mode-normal">Обычный режим</b>
+        <span class="duel-mode-desc" data-i18n="h.duel.mode-normal-desc">События-викторина с Хори</span>
+      </button>
+      <button class="btn btn-purple btn-block duel-mode-btn" id="btnModeDuel">
+        <b data-i18n="h.duel.mode-duel">Кибердуэль ⚔️</b>
+        <span class="duel-mode-desc" data-i18n="h.duel.mode-duel-desc">Карточная дуэль против мошенника</span>
+      </button>
+      <button class="btn btn-ghost btn-block" id="btnModeCancel" data-i18n="h.duel.cancel">Отмена</button>
+    </div>
+  </div>
+
+  <!-- ===== ВОПРОС ЗА КАРТУ (дуэль) ===== -->
+  <div class="modal-bg hidden" id="duelQPop">
+    <div class="modal duel-q-pop">
+      <h3 data-i18n="j.duel.question">Вопрос за карту</h3>
+      <p class="duel-q-card" id="duelQCard"></p>
+      <p class="m-question" id="duelQText"></p>
+      <div class="m-btns" id="duelQAnswers"></div>
+      <div class="duel-q-feedback hidden" id="duelQFeedback"></div>
+    </div>
+  </div>
+
+  <!-- ===== РЕЗУЛЬТАТ ДУЭЛИ ===== -->
+  <div class="modal-bg hidden" id="duelResultPop">
+    <div class="modal duel-result-pop">
+      <div class="duel-result-pet" id="duelResultPet"></div>
+      <h3 id="duelResultTitle"></h3>
+      <p id="duelResultSectors"></p>
+      <p class="duel-reward-line" id="duelResultReward"></p>
+      <div class="m-btns">
+        <button class="btn btn-green btn-block" id="btnDuelNewMatch" data-i18n="j.duel.new-match">Новая дуэль</button>
+        <button class="btn btn-ghost btn-block" id="btnDuelToMenu" data-i18n="j.duel.to-menu">К выбору соперника</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="content/config.js?v=64"></script>
+  <script src="content/content.js?v=64"></script>
+  <script src="content/lessons.js?v=64"></script>
+  <script src="content/shop.js?v=64"></script>
+  <script src="content/fr/words.js?v=64"></script>
+  <script src="content/fr/units.js?v=64"></script>
+  <script src="content/fr/articles.js?v=64"></script>
+  <script src="content/fr/delf.js?v=64"></script>
+  <script src="content/duel.js?v=64"></script>
+  <script src="vendor/gsap.min.js?v=64"></script>
+  <script type="module" src="src/ui/app.js?v=64"></script>
 </body>
 </html>
