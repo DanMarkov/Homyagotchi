@@ -4,17 +4,17 @@
    id слов/уроков стабильные и языконезависимые; fr/ru-пары слов НЕ переводятся через словари интерфейса.
    SRS и награды — в src/core/fr.js. UI-строки — через t() с ключами h.fr.* и j.fr.* из locales.
    Ядро игры (сценарии, магазин, помощь, статистика) не тронуто — модуль аддитивный. */
-import { t, getLang } from '../i18n.js?v=69';
-import { createSprite } from '../render/pixel-sprites.js?v=69';
-import { sfx } from './audio.js?v=69';
-import { gainXP } from '../core/game.js?v=69';
+import { t, getLang } from '../i18n.js?v=70';
+import { createSprite } from '../render/pixel-sprites.js?v=70';
+import { sfx } from './audio.js?v=70';
+import { gainXP } from '../core/game.js?v=70';
 import {
   recordResult, dueWords, lessonDone, markLessonDone, lessonUnlocked,
   applyLessonReward, wordMap, exerciseWordIds, REVIEW_LIMIT, LESSON_HEARTS,
   frState, articleDone, markArticleDone, loadUserDict, addCustomWord, userWordMap, findWord, normalizeToken,
   delfSetDone, markDelfSetDone, delfProgress, gradeDelfAnswers, timerText, countWords, DELF_READING_MINUTES,
   compareSpeech, speechRecord, speechMastered, speechStreak, speechQueue, speechProgress
-} from '../core/fr.js?v=69';
+} from '../core/fr.js?v=70';
 
 const els = (id) => document.getElementById(id);
 
