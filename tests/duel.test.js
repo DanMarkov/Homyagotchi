@@ -5,7 +5,7 @@ import {
   energyForRound, validateDuelContent, createMatch, playCard, answerPending,
   effectivePower, sectorPower, resolveField, botPickPlays, botAnswerChance,
   botTakeTurn, endTurn, matchResult, duelProgress, recordMatchResult
-} from '../src/core/duel.js?v=62';
+} from '../src/core/duel.js?v=63';
 
 /* ===== Фикстурный контент ===== */
 function fixture() {
@@ -323,4 +323,39 @@ test('duel: recordMatchResult/duelProgress — победа открывает �
   assert.equal(d.losses, 1);
   assert.equal(d.draws, 1);
   assert.equal(d.wins, 2);
+});
+
+/* ===== Миграция сохранения: SAVE_VERSION 11, s.duel (модуль 4) ===== */
+import { migrate, freshState, SAVE_VERSION } from '../src/core/store.js?v=63';
+
+test('duel save: миграция v10 → v11 добавляет duel-дефолты, идемпотентна, freshState содержит duel', () => {
+  assert.equal(SAVE_VERSION, 11);
+  const v10 = { version: 10, coins: 5, stats: { correct: 1, total: 2 } };
+  const s = migrate(v10);
+  assert.equal(s.version, 11);
+  assert.deepEqual(s.duel, { unlocked: 1, wins: 0, losses: 0, draws: 0, lastMatch: null });
+  assert.equal(s.coins, 5, 'прочие поля не тронуты');
+  assert.deepEqual(s.stats, { correct: 1, total: 2 });
+  const s2 = migrate(s); // повторный прогон идемпотентен
+  assert.equal(s2.version, 11);
+  assert.deepEqual(s2.duel, s.duel);
+  assert.deepEqual(freshState().duel, { unlocked: 1, wins: 0, losses: 0, draws: 0, lastMatch: null });
+  const s3 = migrate({ version: 1 }); // старый save проходит всю цепочку до 11
+  assert.equal(s3.version, 11);
+  assert.ok(s3.duel && s3.duel.unlocked === 1);
+});
+
+test('duel save: существующий прогресс дуэлей переживает миграцию; recordMatchResult поверх мигрированного state', () => {
+  const lastMatch = { botId: 'bot_bank', difficultyId: 'hard', winner: 'player', sectorsWon: { player: 3, bot: 0 }, at: 42 };
+  const v10 = { version: 10, duel: { unlocked: 3, wins: 5, losses: 2, draws: 1, lastMatch } };
+  const s = migrate(v10);
+  assert.deepEqual(s.duel, v10.duel, 'duel не перезаписан миграцией');
+  const p = duelProgress(s);
+  assert.equal(p.unlocked, 3);
+  assert.equal(p.wins, 5);
+  assert.deepEqual(p.lastMatch, lastMatch);
+  const d = recordMatchResult(s, { winner: 'player', sectorsWon: { player: 2, bot: 0 } }, { botId: 'bot_bank', difficultyId: 'hard', level: 3 }, 99);
+  assert.equal(d.wins, 6);
+  assert.equal(d.unlocked, 3, 'cap 3');
+  assert.equal(d.lastMatch.at, 99);
 });

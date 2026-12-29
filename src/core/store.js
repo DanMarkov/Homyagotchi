@@ -1,5 +1,5 @@
 const SAVE_KEY = 'khomyagochi_pixel';
-const SAVE_VERSION = 10;
+const SAVE_VERSION = 11;
 
 const DEFAULT_STATE = () => ({
   version: SAVE_VERSION,
@@ -23,7 +23,8 @@ const DEFAULT_STATE = () => ({
   fr: { boxes: {}, lessons: {}, delf: { sets: {} } }, // модуль «Французский»: SRS-боксы, уроки, прогресс DELF-сетов (статьи — лениво в frState)
   seenEvents: [], // пилот: id встреченных security-событий (счётчик «Сценарии: X из 15»)
   quiz: { pre: null, post: null, postOffered: false }, // пилот: pre/post-тест «Проверь себя», результат { pct, at, byType: { text: {c,t}, spot: {c,t} } }
-  pilotCode: '' // пилот: код участника (напр. BGU2027) — в начале выгрузки результатов
+  pilotCode: '', // пилот: код участника (напр. BGU2027) — в начале выгрузки результатов
+  duel: { unlocked: 1, wins: 0, losses: 0, draws: 0, lastMatch: null } // «Кибердуэль»: прогресс уровней + счёт + последний матч (миграция 10→11)
 });
 
 const MIGRATIONS = {
@@ -105,6 +106,17 @@ const MIGRATIONS = {
     if (!s.fr || typeof s.fr !== 'object') s.fr = { boxes: {}, lessons: {} };
     if (!s.fr.delf || typeof s.fr.delf !== 'object') s.fr.delf = { sets: {} };
     if (!s.fr.delf.sets || typeof s.fr.delf.sets !== 'object') s.fr.delf.sets = {};
+    return s;
+  },
+  10: (s) => {
+    s.version = 11;
+    // «Кибердуэль»: прогресс дуэлей (unlocked/wins/losses/draws/lastMatch) — идемпотентно
+    if (!s.duel || typeof s.duel !== 'object') s.duel = {};
+    if (!Number.isInteger(s.duel.unlocked) || s.duel.unlocked < 1) s.duel.unlocked = 1;
+    if (!Number.isInteger(s.duel.wins) || s.duel.wins < 0) s.duel.wins = 0;
+    if (!Number.isInteger(s.duel.losses) || s.duel.losses < 0) s.duel.losses = 0;
+    if (!Number.isInteger(s.duel.draws) || s.duel.draws < 0) s.duel.draws = 0;
+    if (!s.duel.lastMatch || typeof s.duel.lastMatch !== 'object') s.duel.lastMatch = null;
     return s;
   }
 };
