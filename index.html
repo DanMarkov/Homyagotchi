@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>🐹 Хомягочи</title>
 <link href="https://fonts.googleapis.com/css2?family=Comfortaa:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="src/render/sprites.css?v=65">
+<link rel="stylesheet" href="src/render/sprites.css?v=66">
 <style>
   :root {
     --bg: #cfe9f9;
@@ -365,6 +365,7 @@
   .room-action-btn .np-pet canvas { image-rendering: pixelated; }
   .room-action-btn .np-heart { color: #ff5b7f; font-size: 1.15rem; }
   .room-action-btn.play { background: #8B6AF5; border-color: #6A3CE8; box-shadow: 4px 4px 0 #6A3CE8; }
+  .room-action-btn.duel { background: var(--purple); border-color: var(--purple-dark); box-shadow: 4px 4px 0 var(--purple-dark); }
   .room-action-btn.hori { background: #FCFBF3; border-color: #21367C; box-shadow: 4px 4px 0 #21367C; }
   .room-action-btn.hori .ra-text { color: #21367C; text-shadow: none; }
   .room-action-btn.stats { background: #F88199; border-color: #E0335A; box-shadow: 4px 4px 0 #E0335A; }
@@ -1731,6 +1732,9 @@
           <button class="room-action-btn play" id="btnPlay">
             <span class="ra-icon" id="roomPlayIcon"></span><span data-i18n="h.igrat" class="ra-text">ИГРАТЬ</span>
           </button>
+          <button class="room-action-btn duel" data-goto="duel" data-i18n-title="h.duel.mode-duel-desc" title="">
+            <span class="ra-icon">⚔️</span><span data-i18n="h.duel.title" class="ra-text">КИБЕРДУЭЛЬ</span>
+          </button>
           <button data-i18n-title="h.hori" class="room-action-btn hori" data-goto="home" title="">
             <span class="np-pet" id="namePlatePet"></span><span data-i18n="h.hori-2" class="ra-text">ХОРИ</span><span class="np-heart">❤</span>
           </button>
@@ -2145,16 +2149,16 @@
     </div>
   </div>
 
-  <script src="content/config.js?v=65"></script>
-  <script src="content/content.js?v=65"></script>
-  <script src="content/lessons.js?v=65"></script>
-  <script src="content/shop.js?v=65"></script>
-  <script src="content/fr/words.js?v=65"></script>
-  <script src="content/fr/units.js?v=65"></script>
-  <script src="content/fr/articles.js?v=65"></script>
-  <script src="content/fr/delf.js?v=65"></script>
-  <script src="content/duel.js?v=65"></script>
-  <script src="vendor/gsap.min.js?v=65"></script>
-  <script type="module" src="src/ui/app.js?v=65"></script>
+  <script src="content/config.js?v=66"></script>
+  <script src="content/content.js?v=66"></script>
+  <script src="content/lessons.js?v=66"></script>
+  <script src="content/shop.js?v=66"></script>
+  <script src="content/fr/words.js?v=66"></script>
+  <script src="content/fr/units.js?v=66"></script>
+  <script src="content/fr/articles.js?v=66"></script>
+  <script src="content/fr/delf.js?v=66"></script>
+  <script src="content/duel.js?v=66"></script>
+  <script src="vendor/gsap.min.js?v=66"></script>
+  <script type="module" src="src/ui/app.js?v=66"></script>
 </body>
 </html>

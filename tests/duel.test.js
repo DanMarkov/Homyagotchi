@@ -5,7 +5,7 @@ import {
   energyForRound, validateDuelContent, createMatch, playCard, answerPending,
   effectivePower, sectorPower, resolveField, botPickPlays, botAnswerChance,
   botTakeTurn, endTurn, matchResult, duelProgress, recordMatchResult
-} from '../src/core/duel.js?v=65';
+} from '../src/core/duel.js?v=66';
 
 /* ===== Фикстурный контент ===== */
 function fixture() {
@@ -331,7 +331,7 @@ test('duel: recordMatchResult/duelProgress — победа открывает �
 });
 
 /* ===== Миграция сохранения: SAVE_VERSION 11, s.duel (модуль 4) ===== */
-import { migrate, freshState, SAVE_VERSION } from '../src/core/store.js?v=65';
+import { migrate, freshState, SAVE_VERSION } from '../src/core/store.js?v=66';
 
 test('duel save: миграция v10 → v12 добавляет duel-дефолты + activeMatch, идемпотентна, freshState содержит duel', () => {
   assert.equal(SAVE_VERSION, 12);
