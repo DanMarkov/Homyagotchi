@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>🐹 Хомягочи</title>
 <link href="https://fonts.googleapis.com/css2?family=Comfortaa:wght@400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="src/render/sprites.css?v=68">
+<link rel="stylesheet" href="src/render/sprites.css?v=69">
 <style>
   :root {
     /* ===== kawaii pastel palette (otkat — odna pravka etogo bloka) ===== */
@@ -352,6 +352,45 @@
       repeating-linear-gradient(90deg, transparent 0 48px, rgba(59,43,51,.06) 48px 50px),
       repeating-linear-gradient(0deg, transparent 0 24px, rgba(59,43,51,.04) 24px 26px);
   }
+  /* ===== kawaii dekor: sparkly + oblaka (chistyy CSS, aria-hidden) ===== */
+  .kawaii-sky { position: absolute; inset: 0; z-index: 1; pointer-events: none; overflow: hidden; }
+  .sparkle {
+    position: absolute;
+    font-size: 1.3rem;
+    line-height: 1;
+    transform-origin: center;
+    animation: twinkle 2.4s ease-in-out infinite;
+  }
+  .sparkle.s1 { left: 12%; top: 18%; animation-delay: 0s; }
+  .sparkle.s2 { left: 78%; top: 12%; animation-delay: .6s; font-size: 1.5rem; }
+  .sparkle.s3 { left: 62%; top: 30%; animation-delay: 1.2s; font-size: 1.1rem; }
+  .sparkle.s4 { left: 26%; top: 38%; animation-delay: 1.8s; }
+  @keyframes twinkle {
+    0%, 100% { opacity: .25; transform: scale(.7) rotate(0deg); }
+    50% { opacity: 1; transform: scale(1.15) rotate(20deg); }
+  }
+  .kawaii-cloud {
+    position: absolute;
+    left: -15%;
+    width: 96px; height: 28px;
+    background: rgba(255,255,255,.9);
+    border-radius: 999px;
+    animation: drift 36s ease-in-out infinite alternate;
+  }
+  .kawaii-cloud::before, .kawaii-cloud::after {
+    content: '';
+    position: absolute;
+    background: inherit;
+    border-radius: 50%;
+  }
+  .kawaii-cloud::before { width: 34px; height: 34px; top: -16px; left: 16px; }
+  .kawaii-cloud::after { width: 24px; height: 24px; top: -10px; left: 48px; }
+  .kawaii-cloud.c1 { top: 14%; }
+  .kawaii-cloud.c2 { top: 32%; width: 70px; height: 22px; animation-duration: 52s; animation-delay: 10s; }
+  @keyframes drift {
+    from { left: -15%; }
+    to { left: 105%; }
+  }
   .room-actions-top {
     position: absolute;
     top: 14px; left: 0; right: 0;
@@ -433,16 +472,21 @@
     text-align: left;
     line-height: 1.45;
     cursor: pointer;
-    transition: transform .08s;
+    transition: filter .08s;
+    transform-origin: top center;
+    animation: noteSway 3.2s ease-in-out infinite;
   }
-  .room-note:hover { transform: scale(1.04); }
+  .room-note:hover { filter: brightness(1.06); }
   .room-note::before {
-    content: '';
+    content: '🎀';
     display: inline-block;
-    width: 8px; height: 8px;
-    background: var(--blue);
-    border: 1px solid var(--line);
     margin-right: 6px;
+    font-size: .8em;
+    line-height: 1;
+  }
+  @keyframes noteSway {
+    0%, 100% { transform: rotate(-2deg); }
+    50% { transform: rotate(2deg); }
   }
 
   .room-decor-right {
@@ -1611,8 +1655,8 @@
   /* Hori at desk = two stacked layers: .sprite-hori-base (desk+laptop, static) + .sprite-hori-top (hamster only, breathes/jumps). Desk never moves. */
   .room-pet .pet-sprite-wrap .sprite-hori-scene { position: relative; width: 256px !important; height: 228px !important; }
   .room-pet .pet-sprite-wrap canvas.sprite-hori { position: absolute; top: 0; left: 0; width: 256px !important; height: 228px !important; image-rendering: pixelated; }
-  .room-pet .pet-sprite-wrap canvas.sprite-hori-top { animation: petBreathe 1.8s steps(2) infinite; transform-origin: center bottom; }
-  .room-pet .pet-sprite-wrap canvas.sprite-hori-top.pet-jump { animation: petBreathe 1.8s steps(2) infinite, petJump .45s steps(3) 1; }
+  .room-pet .pet-sprite-wrap { animation: petBreathe 2.6s steps(3) infinite; transform-origin: center bottom; }
+  .room-pet .pet-sprite-wrap canvas.sprite-hori-top.pet-jump { animation: petJump .45s steps(3) 1; }
   /* Побочные экраны: готовый PNG hamster (пиксельный grid 128/64/32), кратные масштабы */
   .room-action-btn .np-pet canvas { image-rendering: pixelated; }
   .ch-avatar-wrap canvas { image-rendering: pixelated; }
@@ -1675,6 +1719,14 @@
   .duel-card.cue-destroyed { text-decoration: line-through; opacity: .55; animation: duelCueGhostFade .9s ease-out forwards; }
   @media (prefers-reduced-motion: reduce) {
     .duel-card.cue-enter, .duel-card.cue-theory, .duel-card.cue-shake, .duel-card.cue-destroyed { animation: none; }
+  }
+  /* kawaii: pri prefers-reduced-motion vse novye mikroanimacii off, dekor skryt */
+  @media (prefers-reduced-motion: reduce) {
+    .sparkle, .kawaii-cloud { display: none; }
+    .sparkle { animation: none; }
+    .kawaii-cloud { animation: none; }
+    .room-pet .pet-sprite-wrap { animation: none; }
+    .room-note { animation: none; }
   }
   .duel-card .dc-name { font-weight: 700; overflow-wrap: break-word; }
   .duel-card .dc-pow { font-weight: 800; white-space: nowrap; margin-left: auto; }
@@ -1764,6 +1816,14 @@
     <!-- ===== HOME / ROOM ===== -->
     <div class="screen" id="screen-home">
       <div class="room">
+        <div class="kawaii-sky" aria-hidden="true">
+          <span class="sparkle s1">✨</span>
+          <span class="sparkle s2">💖</span>
+          <span class="sparkle s3">⭐</span>
+          <span class="sparkle s4">✨</span>
+          <span class="kawaii-cloud c1"></span>
+          <span class="kawaii-cloud c2"></span>
+        </div>
         <div class="room-floor"></div>
         <div class="room-rug" id="roomRug"></div>
 
@@ -2188,16 +2248,16 @@
     </div>
   </div>
 
-  <script src="content/config.js?v=68"></script>
-  <script src="content/content.js?v=68"></script>
-  <script src="content/lessons.js?v=68"></script>
-  <script src="content/shop.js?v=68"></script>
-  <script src="content/fr/words.js?v=68"></script>
-  <script src="content/fr/units.js?v=68"></script>
-  <script src="content/fr/articles.js?v=68"></script>
-  <script src="content/fr/delf.js?v=68"></script>
-  <script src="content/duel.js?v=68"></script>
-  <script src="vendor/gsap.min.js?v=68"></script>
-  <script type="module" src="src/ui/app.js?v=68"></script>
+  <script src="content/config.js?v=69"></script>
+  <script src="content/content.js?v=69"></script>
+  <script src="content/lessons.js?v=69"></script>
+  <script src="content/shop.js?v=69"></script>
+  <script src="content/fr/words.js?v=69"></script>
+  <script src="content/fr/units.js?v=69"></script>
+  <script src="content/fr/articles.js?v=69"></script>
+  <script src="content/fr/delf.js?v=69"></script>
+  <script src="content/duel.js?v=69"></script>
+  <script src="vendor/gsap.min.js?v=69"></script>
+  <script type="module" src="src/ui/app.js?v=69"></script>
 </body>
 </html>
