@@ -1,0 +1,533 @@
+{
+  "sectors": [
+    {
+      "id": "social",
+      "emoji": "💬"
+    },
+    {
+      "id": "money",
+      "emoji": "💰"
+    },
+    {
+      "id": "device",
+      "emoji": "📱"
+    }
+  ],
+  "cards": [
+    {
+      "id": "soc_private",
+      "sector": "social",
+      "name": "Приватный профиль",
+      "emoji": "👤",
+      "cost": 1,
+      "power": 2,
+      "type": "defense",
+      "ability": {
+        "kind": "none"
+      },
+      "text": "Профиль закрыт: мошенники не видят личное."
+    },
+    {
+      "id": "soc_links",
+      "sector": "social",
+      "name": "Проверка ссылок",
+      "emoji": "🔗",
+      "cost": 2,
+      "power": 3,
+      "type": "defense",
+      "ability": {
+        "kind": "weakenStrongestEnemy",
+        "amount": 2
+      },
+      "text": "Отсекает фишинговую ссылку: −2 сильнейшей карте врага в секторе."
+    },
+    {
+      "id": "soc_report",
+      "sector": "social",
+      "name": "Жалоба на фейк",
+      "emoji": "🚩",
+      "cost": 1,
+      "power": 1,
+      "type": "defense",
+      "ability": {
+        "kind": "nextEnemyMinus1",
+        "amount": 1
+      },
+      "text": "Следующая карта врага в секторе входит с −1."
+    },
+    {
+      "id": "soc_shot",
+      "sector": "social",
+      "name": "Скриншот переписки",
+      "emoji": "📸",
+      "cost": 2,
+      "power": 2,
+      "type": "defense",
+      "ability": {
+        "kind": "reviveLastDestroyed",
+        "amount": 1
+      },
+      "text": "Доказательства сохранены: возвращает последнюю уничтоженную карту с +1."
+    },
+    {
+      "id": "soc_block",
+      "sector": "social",
+      "name": "Чёрный список",
+      "emoji": "⛔",
+      "cost": 2,
+      "power": 2,
+      "type": "defense",
+      "ability": {
+        "kind": "blockFirstEnemy"
+      },
+      "text": "Первая карта врага в секторе не сработает (останется гипотезой)."
+    },
+    {
+      "id": "soc_filter",
+      "sector": "social",
+      "name": "Фильтр слухов",
+      "emoji": "🧠",
+      "cost": 3,
+      "power": 3,
+      "type": "defense",
+      "ability": {
+        "kind": "buffAlliesSector",
+        "amount": 1
+      },
+      "text": "+1 всем твоим картам в секторе, пока карта — теория."
+    },
+    {
+      "id": "soc_phish",
+      "sector": "social",
+      "name": "Фишинг-рассылка",
+      "emoji": "🎣",
+      "cost": 2,
+      "power": 3,
+      "type": "attack",
+      "ability": {
+        "kind": "weakenStrongestEnemy",
+        "amount": 2
+      },
+      "text": "Атака: −2 сильнейшей карте врага в секторе."
+    },
+    {
+      "id": "soc_dox",
+      "sector": "social",
+      "name": "Доксинг",
+      "emoji": "⚠️",
+      "cost": 1,
+      "power": 2,
+      "type": "attack",
+      "ability": {
+        "kind": "nextEnemyMinus1",
+        "amount": 1
+      },
+      "text": "Следующая карта врага в секторе входит с −1."
+    },
+    {
+      "id": "money_2fa",
+      "sector": "money",
+      "name": "Двухфакторка (2FA)",
+      "emoji": "🔐",
+      "cost": 2,
+      "power": 2,
+      "type": "defense",
+      "ability": {
+        "kind": "blockFirstEnemy"
+      },
+      "text": "Пока на поле: первая карта врага в секторе не активирует способность."
+    },
+    {
+      "id": "money_pm",
+      "sector": "money",
+      "name": "Менеджер паролей",
+      "emoji": "🗝️",
+      "cost": 2,
+      "power": 2,
+      "type": "defense",
+      "ability": {
+        "kind": "buffAlliesSector",
+        "amount": 1
+      },
+      "text": "+1 всем твоим картам в секторе, пока карта — теория."
+    },
+    {
+      "id": "money_phish",
+      "sector": "money",
+      "name": "Фишинг",
+      "emoji": "🎣",
+      "cost": 2,
+      "power": 3,
+      "type": "attack",
+      "ability": {
+        "kind": "weakenStrongestEnemy",
+        "amount": 2
+      },
+      "text": "Атака: −2 сильнейшей карте врага в секторе."
+    },
+    {
+      "id": "money_vish",
+      "sector": "money",
+      "name": "Вишинг (звонок)",
+      "emoji": "📞",
+      "cost": 1,
+      "power": 2,
+      "type": "attack",
+      "ability": {
+        "kind": "nextEnemyMinus1",
+        "amount": 1
+      },
+      "text": "Следующая карта врага в секторе входит с −1."
+    },
+    {
+      "id": "money_backup",
+      "sector": "money",
+      "name": "Резервная копия",
+      "emoji": "💾",
+      "cost": 3,
+      "power": 2,
+      "type": "defense",
+      "ability": {
+        "kind": "reviveLastDestroyed",
+        "amount": 1
+      },
+      "text": "Возвращает последнюю уничтоженную карту с +1 силы."
+    },
+    {
+      "id": "money_vcard",
+      "sector": "money",
+      "name": "Виртуальная карта",
+      "emoji": "💳",
+      "cost": 2,
+      "power": 3,
+      "type": "defense",
+      "ability": {
+        "kind": "none"
+      },
+      "text": "Отдельная карта под онлайн-покупки: утечка не страшна."
+    },
+    {
+      "id": "money_freeze",
+      "sector": "money",
+      "name": "Заморозка счёта",
+      "emoji": "❄️",
+      "cost": 3,
+      "power": 2,
+      "type": "defense",
+      "ability": {
+        "kind": "none"
+      },
+      "text": "Счёт заморожен — переводы мошенникам невозможны."
+    },
+    {
+      "id": "money_tax",
+      "sector": "money",
+      "name": "«Штраф от ФНС»",
+      "emoji": "💸",
+      "cost": 1,
+      "power": 1,
+      "type": "attack",
+      "ability": {
+        "kind": "none"
+      },
+      "text": "Мошенническая «письма счастья»: слабая атака."
+    },
+    {
+      "id": "dev_wifi",
+      "sector": "device",
+      "name": "Публичный Wi-Fi",
+      "emoji": "📶",
+      "cost": 3,
+      "power": 3,
+      "type": "defense",
+      "ability": {
+        "kind": "rampPerRound"
+      },
+      "text": "+1 сила за каждый раунд на поле. Уничтожается, если ты ошибся в этом секторе."
+    },
+    {
+      "id": "dev_av",
+      "sector": "device",
+      "name": "Антивирус",
+      "emoji": "🛡️",
+      "cost": 2,
+      "power": 2,
+      "type": "defense",
+      "ability": {
+        "kind": "buffAlliesSector",
+        "amount": 1
+      },
+      "text": "+1 всем твоим картам в секторе, пока карта — теория."
+    },
+    {
+      "id": "dev_upd",
+      "sector": "device",
+      "name": "Автообновления",
+      "emoji": "🔄",
+      "cost": 2,
+      "power": 3,
+      "type": "defense",
+      "ability": {
+        "kind": "none"
+      },
+      "text": "Патчи закрывают дыры до того, как их найдут."
+    },
+    {
+      "id": "dev_remote",
+      "sector": "device",
+      "name": "Отключить удалённый доступ",
+      "emoji": "🚫",
+      "cost": 1,
+      "power": 2,
+      "type": "defense",
+      "ability": {
+        "kind": "nextEnemyMinus1",
+        "amount": 1
+      },
+      "text": "Следующая карта врага в секторе входит с −1."
+    },
+    {
+      "id": "dev_vpn",
+      "sector": "device",
+      "name": "VPN",
+      "emoji": "🕶️",
+      "cost": 2,
+      "power": 2,
+      "type": "defense",
+      "ability": {
+        "kind": "blockFirstEnemy"
+      },
+      "text": "Трафик зашифрован: первая карта врага в секторе не сработает."
+    },
+    {
+      "id": "dev_lock",
+      "sector": "device",
+      "name": "Блокировка экрана",
+      "emoji": "🔒",
+      "cost": 1,
+      "power": 2,
+      "type": "defense",
+      "ability": {
+        "kind": "none"
+      },
+      "text": "Пин-код спасает, когда телефон остался без присмотра."
+    },
+    {
+      "id": "dev_cloud",
+      "sector": "device",
+      "name": "Облачный бэкап",
+      "emoji": "☁️",
+      "cost": 3,
+      "power": 2,
+      "type": "defense",
+      "ability": {
+        "kind": "reviveLastDestroyed",
+        "amount": 1
+      },
+      "text": "Вернёт последнюю уничтоженную карту с +1."
+    },
+    {
+      "id": "dev_scam",
+      "sector": "device",
+      "name": "Фейковая техподдержка",
+      "emoji": "🎧",
+      "cost": 2,
+      "power": 3,
+      "type": "attack",
+      "ability": {
+        "kind": "drainStrongestEnemy",
+        "amount": 1
+      },
+      "text": "Крадёт 1 силу у сильнейшей твоей карты в секторе."
+    }
+  ],
+  "bots": [
+    {
+      "id": "bot_visher",
+      "name": "Доверчивый голос",
+      "emoji": "📞",
+      "rule": "spamCheap",
+      "blurb": "Звонит и спамит дешёвыми картами, пока хватает энергии.",
+      "deck": [
+        "money_vish",
+        "soc_dox",
+        "soc_report",
+        "dev_remote",
+        "money_tax",
+        "soc_private",
+        "dev_lock",
+        "soc_links",
+        "money_vish",
+        "dev_remote",
+        "soc_dox",
+        "money_tax"
+      ]
+    },
+    {
+      "id": "bot_fisher",
+      "name": "Ловкий фишер",
+      "emoji": "🎣",
+      "rule": "buffAttacks",
+      "blurb": "Каждая его атакующая карта входит с +1 силы.",
+      "deck": [
+        "soc_phish",
+        "money_phish",
+        "dev_scam",
+        "money_vish",
+        "soc_dox",
+        "money_vcard",
+        "dev_upd",
+        "soc_links",
+        "money_2fa",
+        "dev_av",
+        "soc_filter",
+        "money_backup"
+      ]
+    },
+    {
+      "id": "bot_bank",
+      "name": "Техподдержка из банка",
+      "emoji": "🏦",
+      "rule": "stealStrongest",
+      "blurb": "Крадёт силу твоих карт: сильнейшая карта в секторе теряет 1.",
+      "deck": [
+        "dev_scam",
+        "dev_scam",
+        "money_backup",
+        "dev_cloud",
+        "soc_shot",
+        "money_2fa",
+        "dev_vpn",
+        "money_pm",
+        "dev_av",
+        "soc_block",
+        "money_freeze",
+        "dev_upd"
+      ]
+    }
+  ],
+  "difficulties": [
+    {
+      "id": "easy",
+      "level": 1,
+      "name": "Новичок",
+      "botId": "bot_visher",
+      "botSkill": 0.9,
+      "questionMix": {
+        "easy": 0.6,
+        "medium": 0.3,
+        "hard": 0.1
+      },
+      "reward": {
+        "xp": 15,
+        "coins": 10
+      }
+    },
+    {
+      "id": "medium",
+      "level": 2,
+      "name": "Охотник",
+      "botId": "bot_fisher",
+      "botSkill": 1.0,
+      "questionMix": {
+        "easy": 0.3,
+        "medium": 0.5,
+        "hard": 0.2
+      },
+      "reward": {
+        "xp": 25,
+        "coins": 18
+      }
+    },
+    {
+      "id": "hard",
+      "level": 3,
+      "name": "Мастер обмана",
+      "botId": "bot_bank",
+      "botSkill": 1.1,
+      "questionMix": {
+        "easy": 0.1,
+        "medium": 0.4,
+        "hard": 0.5
+      },
+      "reward": {
+        "xp": 40,
+        "coins": 30
+      }
+    }
+  ],
+  "eventMap": {
+    "ev_sms_package": {
+      "sector": "money",
+      "diff": "medium"
+    },
+    "ev_mama_new_number": {
+      "sector": "social",
+      "diff": "medium"
+    },
+    "ev_free_course_card": {
+      "sector": "money",
+      "diff": "easy"
+    },
+    "ev_sms_code_friend": {
+      "sector": "money",
+      "diff": "hard"
+    },
+    "ev_public_wifi": {
+      "sector": "device",
+      "diff": "easy"
+    },
+    "ev_procrastination": {
+      "sector": "device",
+      "diff": "easy"
+    },
+    "ev_late_sleep": {
+      "sector": "device",
+      "diff": "easy"
+    },
+    "ev_harsh_feedback": {
+      "sector": "social",
+      "diff": "medium"
+    },
+    "ev_catastrophizing": {
+      "sector": "social",
+      "diff": "hard"
+    },
+    "ev_exam_anxiety": {
+      "sector": "device",
+      "diff": "medium"
+    },
+    "ev_sad_days": {
+      "sector": "social",
+      "diff": "easy"
+    },
+    "ev_friend_hacked": {
+      "sector": "social",
+      "diff": "medium"
+    },
+    "ev_fake_profile": {
+      "sector": "social",
+      "diff": "easy"
+    },
+    "ev_new_number_msg": {
+      "sector": "social",
+      "diff": "medium"
+    },
+    "ev_bank_sms_code": {
+      "sector": "money",
+      "diff": "hard"
+    },
+    "ev_remote_access": {
+      "sector": "device",
+      "diff": "hard"
+    },
+    "ev_game_password": {
+      "sector": "device",
+      "diff": "medium"
+    },
+    "ev_geolocation": {
+      "sector": "social",
+      "diff": "medium"
+    }
+  }
+}
